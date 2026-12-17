@@ -138,3 +138,33 @@ describe('verifyCitations', () => {
     assert.equal(checked.stats.total, 1);
   });
 });
+
+describe('reportToMarkdown', () => {
+  it('shows API token usage when present', async () => {
+    const { reportToMarkdown } = await import('./prompt.ts');
+    const { report } = parseReport(VALID);
+    assert.ok(report);
+    const md = reportToMarkdown(report, {
+      docs: [{ name: 'policy.md', lines: 9 }],
+      model: 'subq-savant-1.4',
+      usage: { promptTokens: 1234, completionTokens: 567 },
+      elapsedMs: 12_300,
+      attempts: 1,
+      citationCheck: { total: 2, verified: 2, unverified: 0 },
+    });
+    assert.match(md, /Tokens: 1,234 in \/ 567 out/);
+    assert.match(md, /Elapsed: 12\.3s/);
+  });
+
+  it('falls back to the estimated input when the API reports no usage', async () => {
+    const { reportToMarkdown } = await import('./prompt.ts');
+    const { report } = parseReport(VALID);
+    assert.ok(report);
+    const md = reportToMarkdown(report, {
+      docs: [{ name: 'policy.md', lines: 9 }],
+      model: 'subq-savant-1.4',
+      approxInputTokens: 2000,
+    });
+    assert.match(md, /Tokens: ~2,000 in \/ n\/a out \(input estimated from characters\)/);
+  });
+});

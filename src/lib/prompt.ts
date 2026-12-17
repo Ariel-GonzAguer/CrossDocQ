@@ -1,9 +1,15 @@
 import type { CorpusDoc } from './corpus.ts';
 import { repairTruncatedJson } from './json-repair.ts';
 
-import type { AuditReport, CitationCheck, Finding, Severity } from './report-types.ts';
+import type {
+  AuditReport,
+  ChatUsage,
+  CitationCheck,
+  Finding,
+  Severity,
+} from './report-types.ts';
 
-export type { AuditReport, CitationCheck, Finding, Severity };
+export type { AuditReport, ChatUsage, CitationCheck, Finding, Severity };
 
 
 export const SYSTEM_PROMPT = `You are CrossDoc, a meticulous cross-document auditor.
@@ -186,15 +192,58 @@ export function verifyCitations(
   };
 }
 
+export type ReportMeta = {
+  docs: { name: string; lines: number }[];
+  model: string;
+  usage?: ChatUsage;
+  approxInputTokens?: number;
+  elapsedMs?: number;
+  attempts?: number;
+  citationCheck?: CitationCheck;
+  truncated?: boolean;
+};
+
 export function reportToMarkdown(
   report: AuditReport,
-  meta: { docs: { name: string; lines: number }[]; model: string },
+  meta: ReportMeta,
 ): string {
   const lines: string[] = [];
+  const promptTokens = meta.usage?.promptTokens;
+  const completionTokens = meta.usage?.completionTokens;
+  const inputTokens =
+    promptTokens !== undefined
+      ? promptTokens.toLocaleString()
+      : meta.approxInputTokens !== undefined
+        ? `~${meta.approxInputTokens.toLocaleString()}`
+        : 'n/a';
+  const outputTokens =
+    completionTokens !== undefined ? completionTokens.toLocaleString() : 'n/a';
+
   lines.push('# CrossDoc report', '');
   lines.push(`Model: \`${meta.model}\``);
   lines.push(`Documents: ${meta.docs.length} (${meta.docs.reduce((n, d) => n + d.lines, 0).toLocaleString()} lines)`);
-  lines.push(`Findings: ${report.findings.length}`, '');
+  lines.push(`Findings: ${report.findings.length}`);
+  lines.push(
+    `Tokens: ${inputTokens} in / ${outputTokens} out` +
+      (promptTokens === undefined && meta.approxInputTokens !== undefined
+        ? ' (input estimated from characters)'
+        : ''),
+  );
+  if (meta.elapsedMs !== undefined) {
+    lines.push(`Elapsed: ${(meta.elapsedMs / 1000).toFixed(1)}s`);
+  }
+  if (meta.attempts !== undefined) {
+    lines.push(`Attempts: ${meta.attempts}`);
+  }
+  if (meta.citationCheck) {
+    lines.push(
+      `Citations verified: ${meta.citationCheck.verified}/${meta.citationCheck.total}`,
+    );
+  }
+  if (meta.truncated) {
+    lines.push('Note: the answer reached the output budget; the report is partial.');
+  }
+  lines.push('');
   lines.push('## Summary', '', report.summary || '(no summary)', '');
 
   const order: Severity[] = ['high', 'medium', 'low'];

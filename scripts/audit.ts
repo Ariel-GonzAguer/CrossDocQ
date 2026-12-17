@@ -116,7 +116,16 @@ async function main() {
   );
   await writeFile(
     join(options.out, 'report.md'),
-    reportToMarkdown(report, { docs: corpus.docs, model: meta.model }),
+    reportToMarkdown(report, {
+      docs: corpus.docs,
+      model: meta.model,
+      usage: meta.usage,
+      approxInputTokens: meta.approxInputTokens,
+      elapsedMs: meta.elapsedMs,
+      attempts: meta.attempts,
+      citationCheck: meta.citationCheck,
+      ...(meta.truncated ? { truncated: true } : {}),
+    }),
   );
 
   console.log('');
