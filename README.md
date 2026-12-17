@@ -1,0 +1,107 @@
+# CrossDoc
+
+**Global consistency audit for entire document sets, powered by SubQ Savant's long context.**
+
+Drop a whole folder of documents and CrossDoc returns the contradictions between them, broken cross-references, orphan obligations, stale rules and missing definitions, each finding with line-exact citations that are verified against the source.
+
+This is an entry for the **Contextmaxxing Competition** (Document Intelligence category).
+
+## Why this needs long context
+
+CrossDoc is not a document chatbot. It is a consistency pass over the **whole corpus at once**:
+
+- A contradiction often lives between page 12 of one document and page 431 of another. Retrieval would never fetch that pair, because neither chunk looks relevant on its own.
+- A cross-reference is only broken if you can see the target section, wherever it is.
+- A rule can be defined in one document and silently superseded in another.
+
+So the entire corpus is sent in **one request**, with per-document line numbers, and Savant reasons globally. No chunking, no embeddings, no vector store.
+
+## How SubQ Savant is used
+
+- Model: `subq-savant-1.4` through the SubQ API (`https://api.subq.ai/v1`, OpenAI-compatible `chat/completions`).
+- One system prompt defines the auditor role, the finding taxonomy and a strict JSON schema ([`src/lib/prompt.ts`](src/lib/prompt.ts)).
+- One user message contains the **entire corpus**: every document concatenated with a header and line-numbered content (`412| text of line 412`), so citations can be exact ([`src/lib/corpus.ts`](src/lib/corpus.ts)).
+- The model's JSON is parsed, validated, and every citation is **checked against the source** (document exists, line in range, quote appears on that line ± 2 lines). Unverified citations are marked with ⚠, never silently kept as true.
+
+The corpus guard allows up to ~9M characters (~2.25M tokens), comfortably inside Savant's 4M-token window while leaving room for the report.
+
+## Quick start
+
+Requirements: Node.js 22.18+ or 24+, and a SubQ API key.
+
+```bash
+npm install
+export SUBQ_API_KEY=sk-...   # from https://console.subq.ai
+
+# web UI
+npm run dev                 # http://localhost:3000
+
+# or the CLI
+npm run audit -- samples/policies
+```
+
+The CLI writes `out/report.md` and `out/report.json`.
+
+## The sample corpus
+
+[`samples/policies/`](samples/policies) is a realistic set of four documents from a fictional company (retention policy, vendor addendum, incident runbook, handbook excerpt) with a number of inconsistencies deliberately planted between and inside documents: conflicting deadlines, a policy version that was superseded, cross-references to sections that do not exist, and a runbook procedure that the handbook forbids. It is a good first run and a good way to see the difference between a global audit and a per-document summary.
+
+## Input formats
+
+Text-based documents: `.txt`, `.md`, `.csv`, `.json`, `.jsonl`, `.xml`, `.html`, `.log`, `.yaml`, `.rst`, `.tex` and **`.pdf`** (text layer extracted with `unpdf`).
+
+![The UI showing a real audit report](docs/screenshot-report.png)
+
+- Variables opcionales para corridas grandes: `SUBQ_MAX_TOKENS` (presupuesto de salida, por defecto 32k) y `SUBQ_REASONING_EFFORT` (`low` recorta el razonamiento interno del modelo).
+
+## A long-context run: 580k tokens over the HTTP RFCs
+
+The sample corpus is small on purpose. To check the mechanism at scale, [`scripts/fetch-rfcs.sh`](scripts/fetch-rfcs.sh) downloads 18 IETF HTTP RFCs (the current 911x set plus the obsolete 723x set it supersedes, cookies, OAuth, HTTP/2 and HTTP/3, ~2 MB) and the CLI audits the whole set in one request:
+
+- 18 documents, 2,319,173 chars, **~580k input tokens** (625,646 reported by the API)
+- **807 s**, 1 attempt, **5/5 citations verified**
+- **2 findings**, both real cross-RFC contradictions: CONNECT's request-target port (RFC 9112 vs RFC 9110, both current) and PUT with Content-Range (RFC 7231 vs RFC 9110)
+- report: [`docs/example-report-rfcs.md`](docs/example-report-rfcs.md)
+
+Honest caveat: the answer reached the model's 32k output budget and the JSON repair recovered the complete findings and summary; the summary names further clashes that did not make it into structured findings, so treat the count as a floor, not a ceiling. Passing `SUBQ_MAX_TOKENS=64000` was accepted by the API, but the completion still stopped at 32,000 tokens.
+
+## Tests
+
+```bash
+npm test     # node:test over the core: corpus assembly, report parsing, JSON repair, citation verification
+```
+
+## Viewing the example report
+
+The UI has a **VIEW EXAMPLE** button (or open `/?example=1`) that loads the real saved run from `docs/example-report.json` without spending an API call.
+
+## An example run
+
+[`docs/example-report.md`](docs/example-report.md) is the real output of the CLI on the sample corpus: 13 findings (6 high, 6 medium, 1 low), every citation verified against the source, in one request of ~2,156 input tokens that took ~264s.
+
+## Architecture
+
+```
+src/
+  lib/
+    subq.ts     SubQ API client (key read from env only)
+    corpus.ts   corpus assembly, line numbering, size guard
+    prompt.ts   auditor prompt, JSON parsing, citation verification
+  pages/
+    index.tsx   upload UI
+    _api/
+      audit.ts  POST /audit  (multipart: files[], instruction)
+      health.ts GET /health  (model + key status)
+scripts/
+  audit.ts      CLI over a folder or a list of files
+samples/
+  policies/     demo corpus with planted inconsistencies
+```
+
+Built with [Waku](https://waku.gg), React 19 and Tailwind CSS.
+
+## Limits
+
+- The audit is only as good as the model's attention over very large inputs; citations are verified, the interpretation is not.
+- DOCX is not parsed yet (PDF text layers are).
+- The report is capped at 60 findings, most severe first.

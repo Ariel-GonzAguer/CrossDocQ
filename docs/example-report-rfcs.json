@@ -1,0 +1,162 @@
+{
+  "report": {
+    "summary": "The corpus is a set of 18 IETF documents about HTTP and related protocols: cookies, Content-Disposition, OAuth bearer tokens, HTTP/1.1, caching, HTTP/2, HTTP/3, QPACK, priority, Client Hints, and HTTP Semantics. Much of the set is deliberately layered: older RFCs are kept alongside the RFCs that obsolete them, so many differences are intentional supersession rather than errors. The most serious conflict is between the two current June 2022 documents RFC 9110 and RFC 9112 over CONNECT's default port. Several other normative clashes (PUT with Content-Range, cache request directives, invalidation, duplicate directives, Last-Modified strength) require a reader to know which document supersedes which.",
+    "findings": [
+      {
+        "severity": "high",
+        "type": "contradiction",
+        "title": "CONNECT request-target: default port vs no default port",
+        "detail": "RFC 9112 tells a client to use the scheme's default port when CONNECT's target URI elides the port, while RFC 9110 says there is no default port and the client MUST send a port even when the URI authority elides it. Both are current (June 2022), so a client and server can disagree about the request-target (for example CONNECT example.com:443 vs CONNECT example.com), breaking tunnel routing and authority checks.",
+        "citations": [
+          {
+            "doc": "rfc9112.txt",
+            "line": 531,
+            "quote": "the scheme's default port if the target URI elides the port.",
+            "verified": true
+          },
+          {
+            "doc": "rfc9110.txt",
+            "line": 4271,
+            "quote": "There is no default port; a",
+            "verified": true
+          },
+          {
+            "doc": "rfc9110.txt",
+            "line": 4272,
+            "quote": "client MUST send the port number even if the CONNECT request is based",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "medium",
+        "type": "contradiction",
+        "title": "PUT with Content-Range: mandatory 400 vs supported partial PUT",
+        "detail": "RFC 7231 requires an origin server that allows PUT to answer a PUT containing Content-Range with 400 (Bad Request). RFC 9110 instead describes Content-Range as a request modifier for partial PUT and defines its handling in Section 14.5. A server cannot satisfy both: a client's partial PUT must be rejected under RFC 7231 but may be accepted under RFC 9110.",
+        "citations": [
+          {
+            "doc": "rfc7231.txt",
+            "line": 1582,
+            "quote": "a 400 (Bad Request) response to a PUT request that contains a",
+            "verified": true
+          },
+          {
+            "doc": "rfc9110.txt",
+            "line": 4188,
+            "quote": "Some origin servers support use of the Content-Range header field",
+            "verified": true
+          }
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "model": "subq-savant-1.4",
+    "docs": [
+      {
+        "name": "rfc6265.txt",
+        "lines": 2076,
+        "chars": 79724
+      },
+      {
+        "name": "rfc6266.txt",
+        "lines": 788,
+        "chars": 26080
+      },
+      {
+        "name": "rfc6750.txt",
+        "lines": 1012,
+        "chars": 38949
+      },
+      {
+        "name": "rfc7230.txt",
+        "lines": 4988,
+        "chars": 205947
+      },
+      {
+        "name": "rfc7231.txt",
+        "lines": 5660,
+        "chars": 235053
+      },
+      {
+        "name": "rfc7232.txt",
+        "lines": 1572,
+        "chars": 56696
+      },
+      {
+        "name": "rfc7233.txt",
+        "lines": 1404,
+        "chars": 46933
+      },
+      {
+        "name": "rfc7234.txt",
+        "lines": 2412,
+        "chars": 90647
+      },
+      {
+        "name": "rfc7235.txt",
+        "lines": 1068,
+        "chars": 38142
+      },
+      {
+        "name": "rfc8246.txt",
+        "lines": 340,
+        "chars": 10969
+      },
+      {
+        "name": "rfc8942.txt",
+        "lines": 515,
+        "chars": 22862
+      },
+      {
+        "name": "rfc9110.txt",
+        "lines": 10786,
+        "chars": 502907
+      },
+      {
+        "name": "rfc9111.txt",
+        "lines": 1957,
+        "chars": 84474
+      },
+      {
+        "name": "rfc9112.txt",
+        "lines": 2462,
+        "chars": 109910
+      },
+      {
+        "name": "rfc9113.txt",
+        "lines": 4189,
+        "chars": 191809
+      },
+      {
+        "name": "rfc9114.txt",
+        "lines": 3235,
+        "chars": 155198
+      },
+      {
+        "name": "rfc9204.txt",
+        "lines": 2134,
+        "chars": 99250
+      },
+      {
+        "name": "rfc9218.txt",
+        "lines": 1150,
+        "chars": 53960
+      }
+    ],
+    "chars": 2319173,
+    "approxInputTokens": 579794,
+    "usage": {
+      "promptTokens": 625646,
+      "completionTokens": 32000
+    },
+    "elapsedMs": 807025,
+    "attempts": 1,
+    "citationCheck": {
+      "total": 5,
+      "verified": 5,
+      "unverified": 0
+    },
+    "truncated": true
+  }
+}

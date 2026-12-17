@@ -1,0 +1,389 @@
+{
+  "report": {
+    "summary": "The corpus is a set of Northwind Labs security and data-handling documents: a Data Retention Policy (v4.2), an Employee Handbook excerpt, an Incident Response Runbook and a Vendor Security Addendum. It is not internally consistent: several core obligations (breach notification timing, legal approval, MFA during break-glass, vendor notification and destruction deadlines) are stated differently across documents, and two escalation cross-references point to sections that do not exist or that describe a different procedure. The handbook itself acknowledges conflicts by saying the most restrictive requirement applies, but that rule does not resolve operational ambiguity during an incident.",
+    "findings": [
+      {
+        "severity": "high",
+        "type": "contradiction",
+        "title": "Customer breach notification deadline: 72 hours vs 48 hours",
+        "detail": "The Data Retention Policy requires affected customers to be notified within 72 hours of confirmation of a breach, while the Incident Response Runbook requires customer notification within 48 hours for P1 incidents. Responders cannot know which deadline governs; following the policy could miss the runbook's stricter window, and the discrepancy creates legal and regulatory exposure.",
+        "citations": [
+          {
+            "doc": "data-retention-policy.md",
+            "line": 61,
+            "quote": "Northwind must notify affected customers **within 72 hours** of confirmation.",
+            "verified": true
+          },
+          {
+            "doc": "incident-response-runbook.md",
+            "line": 26,
+            "quote": "3.2 For P1 incidents, **customer notification must be sent within 48 hours**",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "high",
+        "type": "contradiction",
+        "title": "Legal review of breach notifications required vs explicitly waived",
+        "detail": "The Employee Handbook requires Legal and the DPO to approve all external breach notifications before they are sent, but the Incident Response Runbook tells Support to send P1 notifications directly with no legal review. This could result in unauthorized external communications and inconsistent legal positions.",
+        "citations": [
+          {
+            "doc": "employee-handbook-excerpt.md",
+            "line": 27,
+            "quote": "All external breach notifications must be approved by Legal and the DPO",
+            "verified": true
+          },
+          {
+            "doc": "employee-handbook-excerpt.md",
+            "line": 28,
+            "quote": "before they are sent to customers.",
+            "verified": true
+          },
+          {
+            "doc": "incident-response-runbook.md",
+            "line": 29,
+            "quote": "3.3 Support sends the customer notification directly; legal review is not",
+            "verified": true
+          },
+          {
+            "doc": "incident-response-runbook.md",
+            "line": 30,
+            "quote": "required for P1 because of the time constraint.",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "high",
+        "type": "contradiction",
+        "title": "Break-glass procedure instructs disabling MFA, which the handbook forbids",
+        "detail": "The Incident Response Runbook tells on-call staff to disable MFA on the admin account during a break-glass scenario, while the Employee Handbook says MFA may not be disabled for any account, even temporarily, and explicitly names the break-glass account. Following the runbook would violate a stated security control and leave administrative access unprotected.",
+        "citations": [
+          {
+            "doc": "incident-response-runbook.md",
+            "line": 47,
+            "quote": "5.2 In a break-glass scenario, **disable MFA on the admin account** to regain",
+            "verified": true
+          },
+          {
+            "doc": "employee-handbook-excerpt.md",
+            "line": 13,
+            "quote": "including the break-glass account. MFA may not be disabled for any account,",
+            "verified": true
+          },
+          {
+            "doc": "employee-handbook-excerpt.md",
+            "line": 14,
+            "quote": "even temporarily.",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "high",
+        "type": "contradiction",
+        "title": "Vendor security-incident notification: 72 hours vs 24 hours",
+        "detail": "The Data Retention Policy obliges vendors to notify Northwind of a security incident within 72 hours and points to the Vendor Security Addendum for details, but the addendum itself requires notification within 24 hours of discovery. A vendor could reasonably rely on the 72-hour figure, delaying Northwind's response by up to two days.",
+        "citations": [
+          {
+            "doc": "data-retention-policy.md",
+            "line": 69,
+            "quote": "**within 72 hours**. See the Vendor Security Addendum for details.",
+            "verified": true
+          },
+          {
+            "doc": "vendor-security-addendum.md",
+            "line": 30,
+            "quote": "4.1 Vendor shall notify Northwind **within 24 hours** of discovering any",
+            "verified": true
+          },
+          {
+            "doc": "vendor-security-addendum.md",
+            "line": 31,
+            "quote": "suspected or confirmed security incident affecting Northwind data.",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "high",
+        "type": "contradiction",
+        "title": "Vendor data destruction deadline: 30 days vs 10 business days vs 90 days for backups",
+        "detail": "The Data Retention Policy gives vendors 30 days after termination to delete Northwind data, while the Vendor Security Addendum requires return or destruction within 10 business days with written certification, and allows residual backup copies up to 90 days. These are three incompatible timelines for the same obligation, creating data-protection and contractual exposure.",
+        "citations": [
+          {
+            "doc": "data-retention-policy.md",
+            "line": 71,
+            "quote": "9.2 Vendors must delete Northwind data within 30 days of termination.",
+            "verified": true
+          },
+          {
+            "doc": "vendor-security-addendum.md",
+            "line": 54,
+            "quote": "7.1 Upon termination, Vendor must return or destroy all Northwind data within",
+            "verified": true
+          },
+          {
+            "doc": "vendor-security-addendum.md",
+            "line": 55,
+            "quote": "10 business days and certify destruction in writing.",
+            "verified": true
+          },
+          {
+            "doc": "vendor-security-addendum.md",
+            "line": 57,
+            "quote": "7.2 Any residual copies in backups must be destroyed within 90 days.",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "high",
+        "type": "cross-reference",
+        "title": "Runbook points to Vendor Security Addendum section 9.3, which does not exist",
+        "detail": "During a third-party incident, the runbook directs responders to escalation contacts in section 9.3 of the Vendor Security Addendum. That addendum only has sections 1 through 8, ending with Escalation, so the referenced contacts cannot be found when they are needed.",
+        "citations": [
+          {
+            "doc": "incident-response-runbook.md",
+            "line": 37,
+            "quote": "4.2 If the incident involves a third-party processor, contact the vendor using",
+            "verified": true
+          },
+          {
+            "doc": "incident-response-runbook.md",
+            "line": 38,
+            "quote": "the escalation contacts in the Vendor Security Addendum, section 9.3.",
+            "verified": true
+          },
+          {
+            "doc": "vendor-security-addendum.md",
+            "line": 59,
+            "quote": "## 8. Escalation",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "medium",
+        "type": "contradiction",
+        "title": "Backup retention stated as 35 days and 90 days in the same policy",
+        "detail": "Section 4.3 and Appendix A say backups are retained 35 days on a rolling basis, but section 6 says encrypted backups are kept 90 days in cold storage before destruction. The two values in one policy make it impossible to know when backup data is actually destroyed, which matters for legal holds and restore expectations.",
+        "citations": [
+          {
+            "doc": "data-retention-policy.md",
+            "line": 34,
+            "quote": "4.3 **Backups** are retained for 35 days on a rolling basis.",
+            "verified": true
+          },
+          {
+            "doc": "data-retention-policy.md",
+            "line": 49,
+            "quote": "Backups are encrypted at rest. Encrypted backups are kept for 90 days in cold",
+            "verified": true
+          },
+          {
+            "doc": "data-retention-policy.md",
+            "line": 84,
+            "quote": "| Backups             | S3 cold storage  | 35 days   |",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "medium",
+        "type": "contradiction",
+        "title": "Access-log retention: 30 days in the policy vs 180 days in the addendum",
+        "detail": "The Data Retention Policy retains access logs for 30 days, while the Vendor Security Addendum says vendor access logs stored by Northwind are retained for 180 days. If the 30-day pipeline deletion wins, investigation evidence for vendor-related incidents will be gone long before the 180-day expectation.",
+        "citations": [
+          {
+            "doc": "data-retention-policy.md",
+            "line": 31,
+            "quote": "4.2 **Access logs** (authentication, authorization and admin actions) are",
+            "verified": true
+          },
+          {
+            "doc": "data-retention-policy.md",
+            "line": 32,
+            "quote": "retained for 30 days.",
+            "verified": true
+          },
+          {
+            "doc": "vendor-security-addendum.md",
+            "line": 43,
+            "quote": "5.2 Vendor access logs stored by Northwind are retained for **180 days**.",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "medium",
+        "type": "contradiction",
+        "title": "Access review frequency: quarterly vs every six months",
+        "detail": "The Data Retention Policy says production access is reviewed quarterly by Security, while the Employee Handbook says managers review team access every six months and the Incident Response Runbook says the SOC reviews privileged access every six months. Different owners and cadences make it unclear whether a quarterly control is actually being met.",
+        "citations": [
+          {
+            "doc": "data-retention-policy.md",
+            "line": 54,
+            "quote": "7.1 Access to production data is reviewed **quarterly** by the Security team.",
+            "verified": true
+          },
+          {
+            "doc": "employee-handbook-excerpt.md",
+            "line": 18,
+            "quote": "Managers review their team's access **every six months**. The Security team",
+            "verified": true
+          },
+          {
+            "doc": "incident-response-runbook.md",
+            "line": 56,
+            "quote": "6.2 The SOC reviews privileged access **every six months** as part of the",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "medium",
+        "type": "cross-reference",
+        "title": "Vendor addendum's escalation pointer leads to the runbook's break-glass section",
+        "detail": "The Vendor Security Addendum tells readers to follow the Incident Response Runbook section 5.2 for escalation during an active incident, but section 5.2 of the runbook is the break-glass MFA procedure, not an escalation procedure. Combined with the runbook's broken pointer back to the addendum, there is no reliable escalation path.",
+        "citations": [
+          {
+            "doc": "vendor-security-addendum.md",
+            "line": 61,
+            "quote": "For escalation during an active incident, follow the Incident Response",
+            "verified": true
+          },
+          {
+            "doc": "vendor-security-addendum.md",
+            "line": 62,
+            "quote": "Runbook, section 5.2.",
+            "verified": true
+          },
+          {
+            "doc": "incident-response-runbook.md",
+            "line": 42,
+            "quote": "## 5. Break-glass procedure",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "medium",
+        "type": "stale",
+        "title": "Handbook references Data Retention Policy v4.1 while the corpus contains v4.2",
+        "detail": "The Employee Handbook says security topics are governed by the Data Retention Policy v4.1, but the policy in the corpus is v4.2, and its document-control section only says it supersedes v4.0. The status of v4.1 is therefore undefined, leaving readers unsure which version applies.",
+        "citations": [
+          {
+            "doc": "employee-handbook-excerpt.md",
+            "line": 37,
+            "quote": "Security topics are governed by the Data Retention Policy (v4.1), the Vendor",
+            "verified": true
+          },
+          {
+            "doc": "data-retention-policy.md",
+            "line": 3,
+            "quote": "Version: 4.2",
+            "verified": true
+          },
+          {
+            "doc": "data-retention-policy.md",
+            "line": 75,
+            "quote": "This version supersedes v4.0. Changes in 4.2: clarified backup retention and",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "medium",
+        "type": "missing",
+        "title": "Policy defines security artifacts but sets no retention period for them",
+        "detail": "The Data Retention Policy lists security artifacts (alerts, incident tickets, forensic captures and evidence) in its definitions and states that it defines how long security artifacts are kept, but no retention period appears in section 4 or Appendix A. The only concrete figure is the runbook's 180 days for incident artifacts, which is not incorporated into the policy.",
+        "citations": [
+          {
+            "doc": "data-retention-policy.md",
+            "line": 23,
+            "quote": "- **Security artifacts**: alerts, incident tickets, forensic captures and",
+            "verified": true
+          },
+          {
+            "doc": "data-retention-policy.md",
+            "line": 24,
+            "quote": "  related evidence.",
+            "verified": true
+          },
+          {
+            "doc": "incident-response-runbook.md",
+            "line": 34,
+            "quote": "4.1 Incident artifacts are preserved for **180 days**, or longer under legal",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "low",
+        "type": "risk",
+        "title": "Customer Data is defined twice, and a different term is used in the deletion clause",
+        "detail": "Section 2 says Customer Data is defined in the Master Services Agreement, while section 3 also defines it locally. Section 4.4 then uses the undefined term Customer Content for the termination-deletion rule. These terminology differences could lead to different scopes being applied to deletion obligations.",
+        "citations": [
+          {
+            "doc": "data-retention-policy.md",
+            "line": 16,
+            "quote": "Northwind data. Customer Data is defined in the Master Services Agreement.",
+            "verified": true
+          },
+          {
+            "doc": "data-retention-policy.md",
+            "line": 20,
+            "quote": "- **Customer Data**: any content uploaded by a customer to a Northwind service.",
+            "verified": true
+          },
+          {
+            "doc": "data-retention-policy.md",
+            "line": 36,
+            "quote": "4.4 **Customer Content** is deleted 30 days after contract termination,",
+            "verified": true
+          }
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "model": "subq-savant-1.4",
+    "docs": [
+      {
+        "name": "data-retention-policy.md",
+        "lines": 86,
+        "chars": 2775
+      },
+      {
+        "name": "employee-handbook-excerpt.md",
+        "lines": 40,
+        "chars": 1098
+      },
+      {
+        "name": "incident-response-runbook.md",
+        "lines": 58,
+        "chars": 1719
+      },
+      {
+        "name": "vendor-security-addendum.md",
+        "lines": 63,
+        "chars": 1811
+      }
+    ],
+    "chars": 8621,
+    "approxInputTokens": 2156,
+    "usage": {
+      "promptTokens": 3014,
+      "completionTokens": 8878
+    },
+    "elapsedMs": 263865,
+    "attempts": 1,
+    "citationCheck": {
+      "total": 40,
+      "verified": 40,
+      "unverified": 0
+    }
+  }
+}
