@@ -52,7 +52,7 @@ Text-based documents: `.txt`, `.md`, `.csv`, `.json`, `.jsonl`, `.xml`, `.html`,
 
 ![The UI showing a real audit report](docs/screenshot-report.png)
 
-- Variables opcionales para corridas grandes: `SUBQ_MAX_TOKENS` (presupuesto de salida, por defecto 32k) y `SUBQ_REASONING_EFFORT` (`low` recorta el razonamiento interno del modelo).
+- Variables opcionales para corridas grandes: `SUBQ_MAX_TOKENS` (presupuesto de salida, por defecto 32k) y `SUBQ_REASONING_EFFORT` (`minimal` es el valor más bajo aceptado y el recomendado para corpus grandes; `none` está rechazado).
 
 ## A long-context run: 580k tokens over the HTTP RFCs
 
@@ -77,7 +77,7 @@ CrossDoc handles it in layers:
 
 Force a mode with `--two-phase` on the CLI (or `mode: 'two-phase' | 'single'` in `runAudit`). What does not help: raising `SUBQ_MAX_TOKENS` above 32k, since the model stops at 32k output tokens anyway.
 
-Measured limits: on a 19k-token repository subset, both the single pass and the triage list reasoned past 32k output tokens and returned nothing, even with `reasoning_effort: low`. The API rejects `reasoning_effort: none` ("thinking cannot be disabled for this model") and accepts `minimal`. These mitigations reduce the chance of an empty answer; they cannot guarantee one, because the limit is the model's reasoning, not the context length.
+Measured limits: on a 19k-token repository subset, the single pass and the triage list reasoned past 32k output tokens and returned nothing with `reasoning_effort: low`. With `reasoning_effort: minimal` the same corpus produced 4 findings with 10/10 citations verified in 183 s. The API rejects `reasoning_effort: none` ("thinking cannot be disabled for this model"), so `minimal` is the floor. These mitigations reduce the chance of an empty answer; they cannot guarantee one, because the limit is the model's reasoning, not the context length.
 
 ## Tests
 

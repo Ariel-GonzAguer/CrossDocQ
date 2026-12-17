@@ -5,7 +5,7 @@ import { explainFailure, planRetry } from './audit.ts';
 describe('planRetry', () => {
   it('lowers the reasoning effort when the budget was burned on reasoning', () => {
     const plan = planRetry({ finishReason: 'length', contentLength: 0 });
-    assert.equal(plan.reasoningEffort, 'low');
+    assert.equal(plan.reasoningEffort, 'minimal');
     assert.match(plan.extraInstruction, /terse/);
   });
 
@@ -13,7 +13,7 @@ describe('planRetry', () => {
     const plan = planRetry({
       finishReason: 'length',
       contentLength: 0,
-      currentEffort: 'low',
+      currentEffort: 'minimal',
     });
     assert.equal(plan.reasoningEffort, undefined);
   });
@@ -30,7 +30,7 @@ describe('explainFailure', () => {
     const text = explainFailure(
       'No JSON object found. (finish_reason: length, 0 chars, 149982 reasoning chars)',
     );
-    assert.match(text, /SUBQ_REASONING_EFFORT=low/);
+    assert.match(text, /SUBQ_REASONING_EFFORT=minimal/);
     assert.match(text, /32k/);
   });
 

@@ -40,9 +40,9 @@ export function planRetry(input: {
 }): RetryPlan {
   const burnedOnReasoning =
     input.finishReason === 'length' && input.contentLength === 0;
-  if (burnedOnReasoning && input.currentEffort !== 'low') {
+  if (burnedOnReasoning && input.currentEffort !== 'minimal') {
     return {
-      reasoningEffort: 'low',
+      reasoningEffort: 'minimal',
       extraInstruction:
         'The previous attempt exhausted its whole output budget on internal reasoning. ' +
         'This time be terse: at most 10 findings, short fields, and answer with the JSON object only.',
@@ -61,7 +61,7 @@ export function explainFailure(error: string): string {
   return (
     `${error}\n` +
     'The model spent the entire output budget before writing the report. What helps: ' +
-    'run with SUBQ_REASONING_EFFORT=low, or audit a smaller subset (for a repo: docs/ + README.md ' +
+    'run with SUBQ_REASONING_EFFORT=minimal, or audit a smaller subset (for a repo: docs/ + README.md ' +
     'instead of the whole tree). What does not help: raising SUBQ_MAX_TOKENS above 32k, because ' +
     'the model stops at 32k output tokens anyway.'
   );
@@ -214,7 +214,7 @@ async function runTwoPhase(
   docs: CorpusDoc[],
   deps: Deps,
 ): Promise<AuditOutcome> {
-  const effort = deps.reasoningEffort ?? 'low';
+  const effort = deps.reasoningEffort ?? 'minimal';
 
   const triage = await chat(
     [
