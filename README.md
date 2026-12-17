@@ -105,3 +105,9 @@ Built with [Waku](https://waku.gg), React 19 and Tailwind CSS.
 - The audit is only as good as the model's attention over very large inputs; citations are verified, the interpretation is not.
 - DOCX is not parsed yet (PDF text layers are).
 - The report is capped at 60 findings, most severe first.
+
+## License
+
+Apache License 2.0 (see [LICENSE](LICENSE)). Copyright 2026 Ariel-GonzAguer.
+Chosen for a developer tool: permissive for use and embedding, with an
+explicit patent grant and trademark protection.
