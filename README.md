@@ -65,6 +65,14 @@ The sample corpus is small on purpose. To check the mechanism at scale, [`script
 
 Honest caveat: the answer reached the model's 32k output budget and the JSON repair recovered the complete findings and summary; the summary names further clashes that did not make it into structured findings, so treat the count as a floor, not a ceiling. Passing `SUBQ_MAX_TOKENS=64000` was accepted by the API, but the completion still stopped at 32,000 tokens.
 
+## When the model returns nothing
+
+On very large inputs Savant can spend its whole output budget on internal reasoning and emit an empty answer (`finish_reason: length`). CrossDoc detects that case and retries once with `reasoning_effort: low` plus a terser instruction, instead of repeating the same long request. If it still fails:
+
+- start with `SUBQ_REASONING_EFFORT=low`;
+- audit a smaller subset (for a repo: `docs/` + `README.md` instead of the whole tree);
+- raising `SUBQ_MAX_TOKENS` above 32k does not help: the model stops at 32k output tokens anyway.
+
 ## Tests
 
 ```bash

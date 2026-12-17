@@ -16,9 +16,54 @@ export type AuditOutcome =
   | { ok: true; report: AuditReport; meta: AuditMeta }
   | { ok: false; error: string; raw: string; attempts: number };
 
+export type RetryPlan = {
+  reasoningEffort?: string;
+  extraInstruction: string;
+};
+
+/**
+ * Decides how the next attempt differs from the failed one. When the model
+ * burned the whole budget on internal reasoning and emitted nothing, retrying
+ * with the same settings just wastes another long request: the retry lowers
+ * the reasoning effort and asks for a terser report.
+ */
+export function planRetry(input: {
+  finishReason: string | null;
+  contentLength: number;
+  currentEffort?: string;
+}): RetryPlan {
+  const burnedOnReasoning =
+    input.finishReason === 'length' && input.contentLength === 0;
+  if (burnedOnReasoning && input.currentEffort !== 'low') {
+    return {
+      reasoningEffort: 'low',
+      extraInstruction:
+        'The previous attempt exhausted its whole output budget on internal reasoning. ' +
+        'This time be terse: at most 10 findings, short fields, and answer with the JSON object only.',
+    };
+  }
+  return {
+    extraInstruction:
+      'Your previous answer was empty or not valid JSON. Reply with ONLY the JSON object ' +
+      'matching the requested schema, no markdown fence, no commentary.',
+  };
+}
+
+/** Actionable text for the most common failure: the reasoning budget. */
+export function explainFailure(error: string): string {
+  if (!/finish_reason: length/.test(error)) return error;
+  return (
+    `${error}\n` +
+    'The model spent the entire output budget before writing the report. What helps: ' +
+    'run with SUBQ_REASONING_EFFORT=low, or audit a smaller subset (for a repo: docs/ + README.md ' +
+    'instead of the whole tree). What does not help: raising SUBQ_MAX_TOKENS above 32k, because ' +
+    'the model stops at 32k output tokens anyway.'
+  );
+}
+
 /**
  * Runs the audit over an already-assembled corpus, with one automatic retry
- * when the model output cannot be parsed as a report.
+ * that changes strategy when the first attempt fails.
  */
 export async function runAudit(
   corpus: { text: string; docs: AuditMeta['docs']; chars: number; approxTokens: number },
@@ -37,10 +82,15 @@ export async function runAudit(
   let usage: ChatUsage = null;
   let model = '';
   let attempts = 0;
+  let reasoningEffort: string | undefined =
+    process.env.SUBQ_REASONING_EFFORT || undefined;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     attempts = attempt;
-    const result = await chat(messages, { maxTokens: 32_000 });
+    const result = await chat(messages, {
+      maxTokens: 32_000,
+      ...(reasoningEffort ? { reasoningEffort } : {}),
+    });
     model = result.model;
     usage = result.usage;
 
@@ -70,15 +120,17 @@ export async function runAudit(
       ` (finish_reason: ${result.finishReason ?? 'none'}, ` +
       `${result.content.length} chars, ${result.reasoningChars} reasoning chars)`;
 
-    // Retry with an explicit nudge appended to the conversation.
-    messages.push({ role: 'assistant', content: result.content || '(empty)' });
-    messages.push({
-      role: 'user',
-      content:
-        'Your previous answer was empty or not valid JSON. Reply again with ONLY the JSON object ' +
-        'matching the requested schema, no markdown fence, no commentary.',
-    });
+    if (attempt < maxAttempts) {
+      const plan = planRetry({
+        finishReason: result.finishReason,
+        contentLength: result.content.length,
+        ...(reasoningEffort ? { currentEffort: reasoningEffort } : {}),
+      });
+      if (plan.reasoningEffort) reasoningEffort = plan.reasoningEffort;
+      messages.push({ role: 'assistant', content: result.content || '(empty)' });
+      messages.push({ role: 'user', content: plan.extraInstruction });
+    }
   }
 
-  return { ok: false, error: lastError, raw: lastRaw, attempts };
+  return { ok: false, error: explainFailure(lastError), raw: lastRaw, attempts };
 }
