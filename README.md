@@ -77,7 +77,15 @@ CrossDoc handles it in layers:
 
 Force a mode with `--two-phase` on the CLI (or `mode: 'two-phase' | 'single'` in `runAudit`). What does not help: raising `SUBQ_MAX_TOKENS` above 32k, since the model stops at 32k output tokens anyway.
 
-Measured limits: on a 19k-token repository subset, the single pass and the triage list reasoned past 32k output tokens and returned nothing with `reasoning_effort: low`. With `reasoning_effort: minimal` the same corpus produced 4 findings with 10/10 citations verified in 183 s. The API rejects `reasoning_effort: none` ("thinking cannot be disabled for this model"), so `minimal` is the floor. These mitigations reduce the chance of an empty answer; they cannot guarantee one, because the limit is the model's reasoning, not the context length.
+Measured problems (2026-12-16/17, `subq-savant-1.4`):
+
+- **Empty answer with `finish_reason=length`**: the model's internal reasoning is charged against `max_tokens`. On a 19k-token repository subset (12 markdown docs) it returned 0 chars of content with ~147k chars of reasoning, repeatedly.
+- **`max_tokens: 64000` is accepted but the completion still stops at 32000** output tokens.
+- **`reasoning_effort: none` is rejected** ("Thinking cannot be disabled for this model"); `low` was not enough on that corpus; **`minimal` produced a normal report**: 4 findings, 10/10 citations verified, 183 s.
+- **The context length is not the trigger**: the same day, a 580k-token corpus (18 RFCs) answered in 807 s, while a 19k-token corpus returned nothing. The failure follows the task's reasoning difficulty, not its size.
+- On the 580k-token run the answer also hit the 32k output cap; the JSON repair recovered the complete findings and summary, so the count is a floor, not a ceiling.
+
+What CrossDoc does about it: caps the report at 12 findings, switches in `auto` mode to a two-phase audit (triage then bounded detail), uses `reasoning_effort: minimal` for the triage and the retries, and exposes `SUBQ_MAX_TOKENS` / `SUBQ_REASONING_EFFORT`. These reduce the chance of an empty answer; they cannot guarantee one, because the limit is the model's reasoning, not the context.
 
 ## Tests
 
