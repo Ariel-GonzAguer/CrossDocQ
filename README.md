@@ -67,11 +67,17 @@ Honest caveat: the answer reached the model's 32k output budget and the JSON rep
 
 ## When the model returns nothing
 
-On very large inputs Savant can spend its whole output budget on internal reasoning and emit an empty answer (`finish_reason: length`). CrossDoc detects that case and retries once with `reasoning_effort: low` plus a terser instruction, instead of repeating the same long request. If it still fails:
+Savant reasons internally before answering, and that reasoning is charged against the output budget (measured cap: 32k tokens). On open-ended corpora it can burn the whole budget and emit an empty answer (`finish_reason: length`). This is not a context-length failure: the 580k-token RFC run produced a report, while much smaller heterogeneous repos can fail.
 
-- start with `SUBQ_REASONING_EFFORT=low`;
-- audit a smaller subset (for a repo: `docs/` + `README.md` instead of the whole tree);
-- raising `SUBQ_MAX_TOKENS` above 32k does not help: the model stops at 32k output tokens anyway.
+CrossDoc handles it in layers:
+
+- the report is capped at 12 findings, so the model stops analyzing instead of enumerating;
+- in the default `auto` mode, a failed single pass switches to a **two-phase audit**: a cheap triage list (max 8 candidates, tiny output), then one bounded detail pass that only verifies those candidates. Every phase still sends the whole corpus, so the long-context mechanism does not change;
+- the retry lowers `reasoning_effort` and asks for a terser answer instead of repeating the same request.
+
+Force a mode with `--two-phase` on the CLI (or `mode: 'two-phase' | 'single'` in `runAudit`). What does not help: raising `SUBQ_MAX_TOKENS` above 32k, since the model stops at 32k output tokens anyway.
+
+Measured limits: on a 19k-token repository subset, both the single pass and the triage list reasoned past 32k output tokens and returned nothing, even with `reasoning_effort: low`. The API rejects `reasoning_effort: none` ("thinking cannot be disabled for this model") and accepts `minimal`. These mitigations reduce the chance of an empty answer; they cannot guarantee one, because the limit is the model's reasoning, not the context length.
 
 ## Tests
 

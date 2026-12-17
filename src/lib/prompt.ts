@@ -34,7 +34,7 @@ Hard rules:
 4. Two findings that share the same root cause should be merged into one.
 5. Severity: high = wrong decisions, legal/financial exposure or broken process; medium = inconsistency that will confuse or mislead; low = cosmetic or documentary.
 6. If the corpus is consistent, return an empty findings array. Never invent problems.
-7. Report at most 60 findings, most severe first.
+7. Report at most 12 findings, most severe first. Stop analyzing once you have 12 solid findings: do not enumerate every possible issue, and keep each detail field to 1-2 sentences with at most 3 citations.
 
 Respond with STRICT JSON only, no markdown fence, matching:
 {
@@ -263,4 +263,99 @@ export function reportToMarkdown(
     }
   }
   return lines.join('\n');
+}
+
+/* ── Two-phase audit: a cheap triage first, then one bounded detail pass ── */
+
+export type TriageCandidate = {
+  id: number;
+  tipo: string;
+  resumen: string;
+  docs: string[];
+  lineas: number[];
+};
+
+export const TRIAGE_PROMPT = `You are CrossDoc in TRIAGE mode.
+
+You receive a CORPUS: several documents concatenated into one context, each with a header and line-numbered content:
+===== DOCUMENT 3: "contract.md" (412 lines) =====
+412| text of line 412
+
+Your job is NOT to write a report. List the most promising cross-document inconsistencies, briefly, so a second pass can verify them:
+- contradiction: incompatible facts, numbers, deadlines, obligations or definitions.
+- cross-reference: a pointer to a section, annex or policy that does not exist, has another number, or was superseded.
+- orphan / stale / missing / risk, as defined by the audit rules.
+
+Hard rules:
+1. At most 8 candidates, most promising first.
+2. Each candidate: one line, terse, naming the documents and line numbers involved. No long reasoning, no quotes.
+3. Only candidates you could support with evidence in the corpus. Never invent.
+4. Do not explain the corpus, do not summarize it, and stop as soon as you have 8 candidates.
+5. Do not analyze in depth before answering: skim, list, and keep your whole answer short.
+
+Respond with STRICT JSON only, no markdown:
+{ "candidatos": [ { "id": 1, "tipo": "contradiction", "resumen": "one line", "docs": ["a.md"], "lineas": [12, 40] } ] }`;
+
+export function buildTriageUserPrompt(corpusText: string, instruction?: string): string {
+  const focus = instruction?.trim();
+  return `${corpusText}
+
+===== END OF CORPUS =====
+
+${focus ? `The user asks you to focus on: ${focus}\n\n` : ''}List the candidates now and return the JSON.`;
+}
+
+export function buildDetailUserPrompt(
+  corpusText: string,
+  candidates: TriageCandidate[],
+  instruction?: string,
+): string {
+  const focus = instruction?.trim();
+  return `${corpusText}
+
+===== END OF CORPUS =====
+
+${focus ? `The user asks you to focus on: ${focus}\n\n` : ''}A triage pass over this same corpus proposed these candidates:
+${JSON.stringify(candidates)}
+
+Verify each candidate against the corpus and return the final report JSON with the findings that hold. Drop the false positives. Cite exact document names and line numbers, verbatim quotes. At most one finding per candidate, detail in 1-2 sentences, at most 3 citations each.`;
+}
+
+export function parseTriage(raw: string): { candidates: TriageCandidate[] | null; error?: string } {
+  const json = extractJson(raw);
+  if (!json) return { candidates: null, error: 'No JSON object found in the triage output.' };
+  let data: unknown;
+  try {
+    data = JSON.parse(json);
+  } catch (error) {
+    data = repairTruncatedJson(json);
+    if (!data) {
+      return {
+        candidates: null,
+        error: `Invalid triage JSON: ${error instanceof Error ? error.message : String(error)}`,
+      };
+    }
+  }
+  if (!data || typeof data !== 'object') {
+    return { candidates: null, error: 'The triage JSON root is not an object.' };
+  }
+  const list = (data as Record<string, unknown>).candidatos;
+  if (!Array.isArray(list)) return { candidates: [] };
+  const candidates: TriageCandidate[] = [];
+  for (const [index, item] of list.entries()) {
+    if (!item || typeof item !== 'object') continue;
+    const record = item as Record<string, unknown>;
+    const resumen = typeof record.resumen === 'string' ? record.resumen.trim() : '';
+    if (!resumen) continue;
+    candidates.push({
+      id: Number(record.id) || index + 1,
+      tipo: typeof record.tipo === 'string' ? record.tipo : 'other',
+      resumen,
+      docs: Array.isArray(record.docs) ? record.docs.map(String) : [],
+      lineas: Array.isArray(record.lineas)
+        ? record.lineas.map(Number).filter((n) => Number.isFinite(n) && n > 0)
+        : [],
+    });
+  }
+  return { candidates };
 }

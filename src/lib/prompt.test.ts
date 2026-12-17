@@ -168,3 +168,33 @@ describe('reportToMarkdown', () => {
     assert.match(md, /Tokens: ~2,000 in \/ n\/a out \(input estimated from characters\)/);
   });
 });
+
+describe('parseTriage', () => {
+  it('parses candidates and drops empty ones', async () => {
+    const { parseTriage } = await import('./prompt.ts');
+    const raw = JSON.stringify({
+      candidatos: [
+        { id: 1, tipo: 'contradiction', resumen: 'port differs', docs: ['a.md'], lineas: [3, 9] },
+        { id: 2, resumen: '' },
+      ],
+    });
+    const { candidates, error } = parseTriage(raw);
+    assert.equal(error, undefined);
+    assert.equal(candidates?.length, 1);
+    assert.equal(candidates?.[0]?.resumen, 'port differs');
+  });
+
+  it('recovers a truncated triage list', async () => {
+    const { parseTriage } = await import('./prompt.ts');
+    const raw = '{"candidatos":[{"id":1,"resumen":"a","docs":["x.md"],"lineas":[1]},{"id":2,"resumen":"b';
+    const { candidates } = parseTriage(raw);
+    assert.equal(candidates?.length, 1);
+  });
+
+  it('rejects prose', async () => {
+    const { parseTriage } = await import('./prompt.ts');
+    const { candidates, error } = parseTriage('no candidates here');
+    assert.equal(candidates, null);
+    assert.ok(error);
+  });
+});
