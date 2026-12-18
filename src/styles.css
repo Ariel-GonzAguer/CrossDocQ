@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @theme {
   /* Ground: a departure board in a dark hall, lit from the front. */
@@ -15,9 +15,8 @@
   --color-clear: #86d9a8;
   --color-cold: #8fb6d9;
 
-  --font-sans: ui-sans-serif, system-ui, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', 'DejaVu Sans Mono', Menlo,
-    Consolas, monospace;
+  --font-sans: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", Menlo, Consolas, monospace;
 }
 
 :root {

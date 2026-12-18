@@ -3,8 +3,9 @@
  * per-document line numbers, so the model can cite exactly (doc, line).
  * No chunking, no retrieval: the whole corpus goes in a single request.
  */
-import mammoth from 'mammoth';
-import { extractText, getDocumentProxy } from 'unpdf';
+import mammoth from "mammoth";
+import { extractText, getDocumentProxy } from "unpdf";
+import { formatCount } from "./format.ts";
 
 export type CorpusDoc = {
   name: string;
@@ -29,47 +30,57 @@ export const MAX_CORPUS_CHARS = 9_000_000;
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
 const TEXT_EXTENSIONS = [
-  '.txt', '.md', '.markdown', '.mdx', '.csv', '.tsv', '.json', '.jsonl',
-  '.xml', '.html', '.htm', '.log', '.yaml', '.yml', '.rst', '.tex', '.srt',
+  ".txt",
+  ".md",
+  ".markdown",
+  ".mdx",
+  ".csv",
+  ".tsv",
+  ".json",
+  ".jsonl",
+  ".xml",
+  ".html",
+  ".htm",
+  ".log",
+  ".yaml",
+  ".yml",
+  ".rst",
+  ".tex",
+  ".srt",
 ];
 
-export function isPdf(name: string, mime = ''): boolean {
-  return name.toLowerCase().endsWith('.pdf') || mime === 'application/pdf';
+export function isPdf(name: string, mime = ""): boolean {
+  return name.toLowerCase().endsWith(".pdf") || mime === "application/pdf";
 }
 
 /** Modern Word documents only; the legacy binary .doc format is not supported. */
-export function isDocx(name: string, mime = ''): boolean {
+export function isDocx(name: string, mime = ""): boolean {
   return (
-    name.toLowerCase().endsWith('.docx') ||
-    mime ===
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    name.toLowerCase().endsWith(".docx") ||
+    mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   );
 }
 
-export function isSupportedText(name: string, mime = ''): boolean {
+export function isSupportedText(name: string, mime = ""): boolean {
   if (isPdf(name, mime) || isDocx(name, mime)) return true;
   const lower = name.toLowerCase();
   if (TEXT_EXTENSIONS.some((ext) => lower.endsWith(ext))) return true;
-  return (
-    mime.startsWith('text/') ||
-    mime === 'application/json' ||
-    mime === 'application/xml'
-  );
+  return mime.startsWith("text/") || mime === "application/json" || mime === "application/xml";
 }
 
 export class CorpusTooLargeError extends Error {
   constructor(chars: number) {
     super(
-      `Corpus is too large: ${chars.toLocaleString()} chars ` +
-        `(~${Math.ceil(chars / 4).toLocaleString()} tokens). ` +
-        `Limit is ${MAX_CORPUS_CHARS.toLocaleString()} chars (~2.25M tokens).`,
+      `Corpus is too large: ${formatCount(chars)} chars ` +
+        `(~${formatCount(Math.ceil(chars / 4))} tokens). ` +
+        `Limit is ${formatCount(MAX_CORPUS_CHARS)} chars (~2.25M tokens).`,
     );
-    this.name = 'CorpusTooLargeError';
+    this.name = "CorpusTooLargeError";
   }
 }
 
 export function normalizeText(text: string): string {
-  return text.replace(/\r\n/g, '\n').replace(/\u0000/g, '');
+  return text.replace(/\r\n/g, "\n").replaceAll("\u0000", "");
 }
 
 export function docFromText(name: string, text: string): CorpusDoc {
@@ -77,7 +88,7 @@ export function docFromText(name: string, text: string): CorpusDoc {
   return {
     name,
     text: normalized,
-    lines: normalized.split('\n').length,
+    lines: normalized.split("\n").length,
   };
 }
 
@@ -111,21 +122,19 @@ export async function readUploads(files: File[]): Promise<CorpusDoc[]> {
 }
 
 export function assembleCorpus(docs: CorpusDoc[]): Corpus {
-  if (docs.length === 0) throw new Error('No documents to assemble.');
+  if (docs.length === 0) throw new Error("No documents to assemble.");
 
   const parts: string[] = [];
   for (const [index, doc] of docs.entries()) {
-    const header =
-      `\n===== DOCUMENT ${index + 1}: "${doc.name}" ` +
-      `(${doc.lines} lines) =====\n`;
+    const header = `\n===== DOCUMENT ${index + 1}: "${doc.name}" ` + `(${doc.lines} lines) =====\n`;
     const numbered = doc.text
-      .split('\n')
+      .split("\n")
       .map((line, i) => `${i + 1}| ${line}`)
-      .join('\n');
+      .join("\n");
     parts.push(header + numbered);
   }
 
-  const text = parts.join('\n');
+  const text = parts.join("\n");
   const chars = text.length;
   if (chars > MAX_CORPUS_CHARS) throw new CorpusTooLargeError(chars);
 

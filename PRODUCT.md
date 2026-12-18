@@ -15,7 +15,7 @@ web
 
 ## Product Purpose
 
-CrossDoc audits an entire document set in one pass: it finds contradictions between documents, broken cross-references, orphan obligations, stale rules and missing definitions, and returns each finding with line-exact citations verified against the source. Success means a user drops a folder and gets findings they could not have found by reading each document separately.
+CrossDocQ audits an entire document set in one pass: it finds contradictions between documents, broken cross-references, orphan obligations, stale rules and missing definitions, and returns each finding with line-exact citations verified against the source. Success means a user drops a folder and gets findings they could not have found by reading each document separately.
 
 ## Positioning
 
@@ -24,7 +24,7 @@ Global consistency audit over the whole corpus in a single request to SubQ Savan
 ## Operating Context
 
 - Documents arrive as a folder of text-based files (md, txt, csv, json, xml, html, log, yaml).
-- The user runs it locally (`npm run dev`) or through the CLI (`npm run audit -- <folder>`).
+- The user runs it locally (`npm run dev`) or through the CLI (`npm run scan -- <folder>`).
 - A demo is recorded and a public repo accompanies the X post for the competition.
 - Needs a SUBQ_API_KEY in the environment; without it the UI must say so plainly.
 

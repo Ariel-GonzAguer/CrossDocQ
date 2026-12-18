@@ -13,7 +13,7 @@ type Scan = {
 
 function scan(text: string): Scan {
   const stack: string[] = [];
-  const boundaries: Scan['boundaries'] = [];
+  const boundaries: Scan["boundaries"] = [];
   let inString = false;
   let escaped = false;
 
@@ -21,15 +21,15 @@ function scan(text: string): Scan {
     const char = text[i];
     if (inString) {
       if (escaped) escaped = false;
-      else if (char === '\\') escaped = true;
+      else if (char === "\\") escaped = true;
       else if (char === '"') inString = false;
       continue;
     }
     if (char === '"') {
       inString = true;
-    } else if (char === '{' || char === '[') {
+    } else if (char === "{" || char === "[") {
       stack.push(char);
-    } else if (char === '}' || char === ']') {
+    } else if (char === "}" || char === "]") {
       stack.pop();
       boundaries.push({ end: i + 1, stack: [...stack] });
     }
@@ -38,15 +38,15 @@ function scan(text: string): Scan {
 }
 
 function closers(stack: string[]): string {
-  let out = '';
+  let out = "";
   for (let i = stack.length - 1; i >= 0; i -= 1) {
-    out += stack[i] === '{' ? '}' : ']';
+    out += stack[i] === "{" ? "}" : "]";
   }
   return out;
 }
 
 export function repairTruncatedJson(raw: string): unknown | null {
-  const start = raw.indexOf('{');
+  const start = raw.indexOf("{");
   if (start === -1) return null;
   const text = raw.slice(start);
   const { boundaries } = scan(text);

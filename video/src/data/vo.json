@@ -1,0 +1,11 @@
+{
+  "voice": "documentary, dry, mid-low",
+  "lines": [
+    { "scene": "title", "from": 12, "text": "Four documents, four different truths." },
+    { "scene": "thesis", "from": 100, "text": "CrossDocQ reads them all at once, in a single request." },
+    { "scene": "mechanism", "from": 208, "text": "No chunking. No RAG. Every file goes in whole, and the findings come out typed." },
+    { "scene": "evidence", "from": 372, "text": "Each finding lands with an exact citation: document and line. And every citation is verified against the source. Forty out of forty." },
+    { "scene": "numbers", "from": 642, "text": "Five hundred eighty thousand tokens in one request." },
+    { "scene": "outro", "from": 782, "text": "CrossDocQ. One request. The whole corpus." }
+  ]
+}

@@ -1,18 +1,12 @@
-import type { CorpusDoc } from './corpus.ts';
-import { repairTruncatedJson } from './json-repair.ts';
+import type { CorpusDoc } from "./corpus.ts";
+import { formatCount } from "./format.ts";
+import { repairTruncatedJson } from "./json-repair.ts";
 
-import type {
-  AuditReport,
-  ChatUsage,
-  CitationCheck,
-  Finding,
-  Severity,
-} from './report-types.ts';
+import type { AuditReport, ChatUsage, CitationCheck, Finding, Severity } from "./report-types.ts";
 
 export type { AuditReport, ChatUsage, CitationCheck, Finding, Severity };
 
-
-export const SYSTEM_PROMPT = `You are CrossDoc, a meticulous cross-document auditor.
+export const SYSTEM_PROMPT = `You are CrossDocQ, a meticulous cross-document auditor.
 
 You receive a CORPUS: several documents concatenated into one context. Each document has a header line like:
 ===== DOCUMENT 3: "contract.md" (412 lines) =====
@@ -58,21 +52,24 @@ export function buildUserPrompt(corpusText: string, instruction?: string): strin
 
 ===== END OF CORPUS =====
 
-${focus ? `The user asks you to focus on: ${focus}\n\n` : ''}Audit the whole corpus now and return the JSON report.`;
+${focus ? `The user asks you to focus on: ${focus}\n\n` : ""}Audit the whole corpus now and return the JSON report.`;
 }
 
 function extractJson(raw: string): string | null {
   const cleaned = raw
-    .replace(/^\uFEFF/, '')
-    .replace(/```(?:json)?/gi, '')
+    .replace(/^\uFEFF/, "")
+    .replace(/```(?:json)?/gi, "")
     .trim();
-  const start = cleaned.indexOf('{');
-  const end = cleaned.lastIndexOf('}');
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
   if (start === -1 || end === -1 || end <= start) return null;
   return cleaned.slice(start, end + 1);
 }
 
-const SEVERITIES: Severity[] = ['high', 'medium', 'low'];
+const SEVERITIES: Severity[] = ["high", "medium", "low"];
+
+/** Rank used to order findings before the cap is applied. */
+const SEVERITY_RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 
 /** Hard caps enforced while parsing, so prompt and code cannot drift apart. */
 export const MAX_FINDINGS = 12;
@@ -85,7 +82,7 @@ export function parseReport(raw: string): {
   findingsCapped?: boolean;
 } {
   const json = extractJson(raw);
-  if (!json) return { report: null, error: 'No JSON object found in the model output.' };
+  if (!json) return { report: null, error: "No JSON object found in the model output." };
 
   let data: unknown;
   let truncated = false;
@@ -102,43 +99,47 @@ export function parseReport(raw: string): {
     truncated = true;
   }
 
-  if (!data || typeof data !== 'object') {
-    return { report: null, error: 'The JSON root is not an object.' };
+  if (!data || typeof data !== "object") {
+    return { report: null, error: "The JSON root is not an object." };
   }
 
   const root = data as Record<string, unknown>;
-  const summary = typeof root.summary === 'string' ? root.summary : '';
+  const summary = typeof root.summary === "string" ? root.summary : "";
   const rawFindings = Array.isArray(root.findings) ? root.findings : [];
 
   const findings: Finding[] = [];
   for (const item of rawFindings) {
-    if (!item || typeof item !== 'object') continue;
+    if (!item || typeof item !== "object") continue;
     const f = item as Record<string, unknown>;
-    const title = typeof f.title === 'string' ? f.title.trim() : '';
+    const title = typeof f.title === "string" ? f.title.trim() : "";
     if (!title) continue;
     const severity = SEVERITIES.includes(f.severity as Severity)
       ? (f.severity as Severity)
-      : 'medium';
+      : "medium";
     const citations = Array.isArray(f.citations)
       ? f.citations
-          .filter((c): c is Record<string, unknown> => Boolean(c) && typeof c === 'object')
+          .filter((c): c is Record<string, unknown> => Boolean(c) && typeof c === "object")
           .map((c) => ({
-            doc: typeof c.doc === 'string' ? c.doc : '',
-            line: typeof c.line === 'number' ? c.line : Number(c.line) || 0,
-            quote: typeof c.quote === 'string' ? c.quote : '',
+            doc: typeof c.doc === "string" ? c.doc : "",
+            line: typeof c.line === "number" ? c.line : Number(c.line) || 0,
+            quote: typeof c.quote === "string" ? c.quote : "",
           }))
           .filter((c) => c.doc && c.line > 0)
       : [];
 
     findings.push({
       severity,
-      type: typeof f.type === 'string' ? f.type : 'other',
+      type: typeof f.type === "string" ? f.type : "other",
       title,
-      detail: typeof f.detail === 'string' ? f.detail : '',
+      detail: typeof f.detail === "string" ? f.detail : "",
       citations,
     });
   }
 
+  // The prompt asks for most severe first, but the cap must not depend on the
+  // model obeying it: sort before slicing so a low finding can never displace a
+  // high one. The sort is stable, so the model's order survives within a level.
+  findings.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
   const findingsCapped = findings.length > MAX_FINDINGS;
   const report: AuditReport = {
     summary,
@@ -157,8 +158,8 @@ function normalizeForMatch(value: string): string {
     .toLowerCase()
     .replace(/[’‘]/g, "'")
     .replace(/[“”]/g, '"')
-    .replace(/[–—]/g, '-')
-    .replace(/\s+/g, ' ')
+    .replace(/[–—]/g, "-")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -187,11 +188,11 @@ export function verifyCitations(
       const doc = byName.get(citation.doc) ?? byName.get(citation.doc.toLowerCase());
       let ok = false;
       if (doc) {
-        const lines = doc.text.split('\n');
+        const lines = doc.text.split("\n");
         if (citation.line >= 1 && citation.line <= lines.length) {
           const from = Math.max(1, citation.line - 2);
           const to = Math.min(lines.length, citation.line + 2);
-          const window = normalizeForMatch(lines.slice(from - 1, to).join(' '));
+          const window = normalizeForMatch(lines.slice(from - 1, to).join(" "));
           const quote = normalizeForMatch(citation.quote);
           ok = quote.length > 0 && window.includes(quote);
         }
@@ -220,36 +221,32 @@ export type ReportMeta = {
   findingsCapped?: boolean;
 };
 
-export function reportToMarkdown(
-  report: AuditReport,
-  meta: ReportMeta,
-): string {
+export function reportToMarkdown(report: AuditReport, meta: ReportMeta): string {
   const lines: string[] = [];
   const promptTokens = meta.usage?.promptTokens;
   const completionTokens = meta.usage?.completionTokens;
   const inputTokens =
     promptTokens !== undefined
-      ? promptTokens.toLocaleString()
+      ? formatCount(promptTokens)
       : meta.approxInputTokens !== undefined
-        ? `~${meta.approxInputTokens.toLocaleString()}`
-        : 'n/a';
-  const outputTokens =
-    completionTokens !== undefined ? completionTokens.toLocaleString() : 'n/a';
+        ? `~${formatCount(meta.approxInputTokens)}`
+        : "n/a";
+  const outputTokens = completionTokens !== undefined ? formatCount(completionTokens) : "n/a";
 
-  lines.push('# CrossDoc report', '');
+  lines.push("# CrossDocQ report", "");
   lines.push(`Model: \`${meta.model}\``);
-  lines.push(`Documents: ${meta.docs.length} (${meta.docs.reduce((n, d) => n + d.lines, 0).toLocaleString()} lines)`);
+  lines.push(
+    `Documents: ${meta.docs.length} (${formatCount(meta.docs.reduce((n, d) => n + d.lines, 0))} lines)`,
+  );
   lines.push(`Findings: ${report.findings.length}`);
   lines.push(
     `Tokens: ${inputTokens} in / ${outputTokens} out` +
       (promptTokens === undefined && meta.approxInputTokens !== undefined
-        ? ' (input estimated from characters)'
-        : ''),
+        ? " (input estimated from characters)"
+        : ""),
   );
   if (meta.reasoningChars !== undefined) {
-    lines.push(
-      `Reasoning (final attempt): ${meta.reasoningChars.toLocaleString()} chars`,
-    );
+    lines.push(`Reasoning (final attempt): ${formatCount(meta.reasoningChars)} chars`);
   }
   if (meta.elapsedMs !== undefined) {
     lines.push(`Elapsed: ${(meta.elapsedMs / 1000).toFixed(1)}s`);
@@ -258,12 +255,10 @@ export function reportToMarkdown(
     lines.push(`Attempts: ${meta.attempts}`);
   }
   if (meta.citationCheck) {
-    lines.push(
-      `Citations verified: ${meta.citationCheck.verified}/${meta.citationCheck.total}`,
-    );
+    lines.push(`Citations verified: ${meta.citationCheck.verified}/${meta.citationCheck.total}`);
   }
   if (meta.truncated) {
-    lines.push('Note: the answer reached the output budget; the report is partial.');
+    lines.push("Note: the answer reached the output budget; the report is partial.");
   }
   if (meta.findingsCapped) {
     lines.push(
@@ -271,26 +266,26 @@ export function reportToMarkdown(
         `the report keeps the first ${MAX_FINDINGS}.`,
     );
   }
-  lines.push('');
-  lines.push('## Summary', '', report.summary || '(no summary)', '');
+  lines.push("");
+  lines.push("## Summary", "", report.summary || "(no summary)", "");
 
-  const order: Severity[] = ['high', 'medium', 'low'];
+  const order: Severity[] = ["high", "medium", "low"];
   for (const severity of order) {
     const group = report.findings.filter((f) => f.severity === severity);
     if (group.length === 0) continue;
-    lines.push(`## ${severity.toUpperCase()} (${group.length})`, '');
+    lines.push(`## ${severity.toUpperCase()} (${group.length})`, "");
     for (const finding of group) {
-      lines.push(`### ${finding.title}`, '');
-      lines.push(`Type: \`${finding.type}\``, '');
-      if (finding.detail) lines.push(finding.detail, '');
+      lines.push(`### ${finding.title}`, "");
+      lines.push(`Type: \`${finding.type}\``, "");
+      if (finding.detail) lines.push(finding.detail, "");
       for (const citation of finding.citations) {
-        const mark = citation.verified === false ? '⚠ unverified' : '✓';
+        const mark = citation.verified === false ? "⚠ unverified" : "✓";
         lines.push(`- ${mark} \`${citation.doc}:${citation.line}\` — "${citation.quote}"`);
       }
-      lines.push('');
+      lines.push("");
     }
   }
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 /* ── Two-phase audit: a cheap triage first, then one bounded detail pass ── */
@@ -303,7 +298,7 @@ export type TriageCandidate = {
   lineas: number[];
 };
 
-export const TRIAGE_PROMPT = `You are CrossDoc in TRIAGE mode.
+export const TRIAGE_PROMPT = `You are CrossDocQ in TRIAGE mode.
 
 You receive a CORPUS: several documents concatenated into one context, each with a header and line-numbered content:
 ===== DOCUMENT 3: "contract.md" (412 lines) =====
@@ -330,7 +325,7 @@ export function buildTriageUserPrompt(corpusText: string, instruction?: string):
 
 ===== END OF CORPUS =====
 
-${focus ? `The user asks you to focus on: ${focus}\n\n` : ''}List the candidates now and return the JSON.`;
+${focus ? `The user asks you to focus on: ${focus}\n\n` : ""}List the candidates now and return the JSON.`;
 }
 
 export function buildDetailUserPrompt(
@@ -343,7 +338,7 @@ export function buildDetailUserPrompt(
 
 ===== END OF CORPUS =====
 
-${focus ? `The user asks you to focus on: ${focus}\n\n` : ''}A triage pass over this same corpus proposed these candidates:
+${focus ? `The user asks you to focus on: ${focus}\n\n` : ""}A triage pass over this same corpus proposed these candidates:
 ${JSON.stringify(candidates)}
 
 Verify each candidate against the corpus and return the final report JSON with the findings that hold. Drop the false positives. Cite exact document names and line numbers, verbatim quotes. At most one finding per candidate, detail in 1-2 sentences, at most 3 citations each.`;
@@ -351,7 +346,7 @@ Verify each candidate against the corpus and return the final report JSON with t
 
 export function parseTriage(raw: string): { candidates: TriageCandidate[] | null; error?: string } {
   const json = extractJson(raw);
-  if (!json) return { candidates: null, error: 'No JSON object found in the triage output.' };
+  if (!json) return { candidates: null, error: "No JSON object found in the triage output." };
   let data: unknown;
   try {
     data = JSON.parse(json);
@@ -364,20 +359,20 @@ export function parseTriage(raw: string): { candidates: TriageCandidate[] | null
       };
     }
   }
-  if (!data || typeof data !== 'object') {
-    return { candidates: null, error: 'The triage JSON root is not an object.' };
+  if (!data || typeof data !== "object") {
+    return { candidates: null, error: "The triage JSON root is not an object." };
   }
   const list = (data as Record<string, unknown>).candidatos;
   if (!Array.isArray(list)) return { candidates: [] };
   const candidates: TriageCandidate[] = [];
   for (const [index, item] of list.entries()) {
-    if (!item || typeof item !== 'object') continue;
+    if (!item || typeof item !== "object") continue;
     const record = item as Record<string, unknown>;
-    const resumen = typeof record.resumen === 'string' ? record.resumen.trim() : '';
+    const resumen = typeof record.resumen === "string" ? record.resumen.trim() : "";
     if (!resumen) continue;
     candidates.push({
       id: Number(record.id) || index + 1,
-      tipo: typeof record.tipo === 'string' ? record.tipo : 'other',
+      tipo: typeof record.tipo === "string" ? record.tipo : "other",
       resumen,
       docs: Array.isArray(record.docs) ? record.docs.map(String) : [],
       lineas: Array.isArray(record.lineas)

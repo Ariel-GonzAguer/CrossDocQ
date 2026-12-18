@@ -1,10 +1,10 @@
 # Impeccable usage log
 
-Session of 2026-12-16, CrossDoc (project 1 of 3).
+Session of 2026-12-16, CrossDocQ (project 1 of 3).
 
 ## What ran
 
-- `impeccable context` in `~/contextmax/crossdoc`: resolved project root, no
+- `impeccable context` in `~/contextmax/CrossDocQ`: resolved project root, no
   PRODUCT.md at the time, incumbent visual implementation detected.
 - Direction roll: `impeccable concept-seed --scope surface --mode operate`
   (after the required telemetry question was answered by the user).

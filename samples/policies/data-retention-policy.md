@@ -77,9 +77,9 @@ added the vendor notification section.
 
 ## Appendix A. Data categories summary
 
-| Category            | System of record | Retention |
-| ------------------- | ---------------- | --------- |
-| Production logs     | Loki             | 90 days   |
-| Access logs         | ClickHouse       | 30 days   |
-| Backups             | S3 cold storage  | 35 days   |
-| Support tickets     | Zendesk          | 24 months |
+| Category        | System of record | Retention |
+| --------------- | ---------------- | --------- |
+| Production logs | Loki             | 90 days   |
+| Access logs     | ClickHouse       | 30 days   |
+| Backups         | S3 cold storage  | 35 days   |
+| Support tickets | Zendesk          | 24 months |

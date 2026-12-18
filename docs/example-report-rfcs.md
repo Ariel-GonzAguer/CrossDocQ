@@ -1,4 +1,4 @@
-# CrossDoc report
+# CrossDocQ report
 
 Model: `subq-savant-1.4`
 Documents: 18 (47,748 lines)
@@ -40,7 +40,7 @@ Type: `contradiction`
 RFC 7230 requires a transforming proxy to add a Warning header with warn-code 214, but RFC 9111 obsoletes the Warning field entirely. Implementers are left with a mandatory generation rule for a field that no longer has defined semantics in the current caching specification.
 
 - ✓ `rfc7230.txt:2765` — "payload MUST add a Warning header field with the warn-code of 214"
-- ✓ `rfc9111.txt:1531` — "reflected in the status code.  This specification obsoletes it, as it"
+- ✓ `rfc9111.txt:1531` — "reflected in the status code. This specification obsoletes it, as it"
 
 ### Incompatible OWS definitions: obs-fold allowed vs. SP/HTAB only
 
@@ -48,9 +48,9 @@ Type: `contradiction`
 
 RFC 6265 defines OWS as allowing obsolete line folding (obs-fold = CRLF), while RFC 7230 defines OWS as only SP or HTAB and deprecates obs-fold. A shared parser cannot satisfy both grammars for the same rule name.
 
-- ✓ `rfc6265.txt:258` — "OWS            = *( [ obs-fold ] WSP )"
-- ✓ `rfc6265.txt:260` — "obs-fold       = CRLF"
-- ✓ `rfc7230.txt:1351` — "OWS            = *( SP / HTAB )"
+- ✓ `rfc6265.txt:258` — "OWS = *( [ obs-fold ] WSP )"
+- ✓ `rfc6265.txt:260` — "obs-fold = CRLF"
+- ✓ `rfc7230.txt:1351` — "OWS = *( SP / HTAB )"
 
 ## LOW (1)
 
@@ -60,5 +60,5 @@ Type: `stale`
 
 RFC 7230 defines Via's received-by as either uri-host with an optional port or a pseudonym, while RFC 9110 redefines it as a pseudonym with an optional port. The newer document explicitly removes uri-host, so the older normative grammar is stale for implementations following current HTTP semantics.
 
-- ✓ `rfc7230.txt:2624` — "received-by       = ( uri-host [ ":" port ] ) / pseudonym"
-- ✓ `rfc9110.txt:2678` — "received-by       = pseudonym [ ":" port ]"
+- ✓ `rfc7230.txt:2624` — "received-by = ( uri-host [ ":" port ] ) / pseudonym"
+- ✓ `rfc9110.txt:2678` — "received-by = pseudonym [ ":" port ]"

@@ -1,4 +1,4 @@
-import { subqConfig } from '../../lib/subq.ts';
+import { subqConfig } from "../../lib/subq.ts";
 
 export const GET = async (): Promise<Response> => {
   const config = subqConfig();

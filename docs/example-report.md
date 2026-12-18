@@ -1,4 +1,4 @@
-# CrossDoc report
+# CrossDocQ report
 
 Model: `subq-savant-1.4`
 Documents: 4 (247 lines)
@@ -81,7 +81,7 @@ Section 4.3 and Appendix A say backups are retained 35 days on a rolling basis, 
 
 - ✓ `data-retention-policy.md:34` — "4.3 **Backups** are retained for 35 days on a rolling basis."
 - ✓ `data-retention-policy.md:49` — "Backups are encrypted at rest. Encrypted backups are kept for 90 days in cold"
-- ✓ `data-retention-policy.md:84` — "| Backups             | S3 cold storage  | 35 days   |"
+- ✓ `data-retention-policy.md:84` — "| Backups | S3 cold storage | 35 days |"
 
 ### Access-log retention: 30 days in the policy vs 180 days in the addendum
 
@@ -130,7 +130,7 @@ Type: `missing`
 The Data Retention Policy lists security artifacts (alerts, incident tickets, forensic captures and evidence) in its definitions and states that it defines how long security artifacts are kept, but no retention period appears in section 4 or Appendix A. The only concrete figure is the runbook's 180 days for incident artifacts, which is not incorporated into the policy.
 
 - ✓ `data-retention-policy.md:23` — "- **Security artifacts**: alerts, incident tickets, forensic captures and"
-- ✓ `data-retention-policy.md:24` — "  related evidence."
+- ✓ `data-retention-policy.md:24` — " related evidence."
 - ✓ `incident-response-runbook.md:34` — "4.1 Incident artifacts are preserved for **180 days**, or longer under legal"
 
 ## LOW (1)

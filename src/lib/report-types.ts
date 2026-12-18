@@ -1,4 +1,4 @@
-export type Severity = 'high' | 'medium' | 'low';
+export type Severity = "high" | "medium" | "low";
 
 export type Citation = {
   doc: string;
@@ -40,7 +40,7 @@ export type AuditMeta = {
   elapsedMs: number;
   attempts: number;
   citationCheck: CitationCheck;
-  mode?: 'single' | 'two-phase';
+  mode?: "single" | "two-phase";
   triageCandidates?: number;
   truncated?: boolean;
   /** Internal-reasoning chars of the attempt that produced the report. */

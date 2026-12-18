@@ -1,16 +1,16 @@
-# CrossDoc
+# CrossDocQ
 
 **Global consistency audit for entire document sets, powered by SubQ Savant's long context.**
 
-Drop a whole folder of documents and CrossDoc returns the contradictions between them, broken cross-references, orphan obligations, stale rules and missing definitions, each finding with line-exact citations that are verified against the source.
+Drop a whole folder of documents and CrossDocQ returns the contradictions between them, broken cross-references, orphan obligations, stale rules and missing definitions, each finding with line-exact citations that are verified against the source.
 
-**Watch the 30-second demo:** [English](demo/crossdoc-en.mp4) · [Español](demo/crossdoc.mp4)
+**Watch the 30-second demo:** [Demo](demo/crossdoc.mp4)
 
 This is an entry for the **Contextmaxxing Competition** (Document Intelligence category).
 
 ## Why this needs long context
 
-CrossDoc is not a document chatbot. It is a consistency pass over the **whole corpus at once**:
+CrossDocQ is not a document chatbot. Its not a RAG. It is a consistency pass over the **whole corpus at once**:
 
 - A contradiction often lives between page 12 of one document and page 431 of another. Retrieval would never fetch that pair, because neither chunk looks relevant on its own.
 - A cross-reference is only broken if you can see the target section, wherever it is.
@@ -32,14 +32,14 @@ The corpus guard allows up to ~9M characters (~2.25M tokens), comfortably inside
 Requirements: Node.js 22.18+ or 24+, and a SubQ API key.
 
 ```bash
-npm install
+pnpm install
 export SUBQ_API_KEY=sk-...   # from https://console.subq.ai
 
 # web UI
-npm run dev                 # http://localhost:3000
+pnpm dev                 # http://localhost:3000
 
 # or the CLI
-npm run audit -- samples/policies
+pnpm scan -- samples/policies
 ```
 
 The CLI writes `out/report.md` and `out/report.json`.
@@ -72,7 +72,7 @@ An earlier single-pass run over the same corpus found 2 findings in 807 s and hi
 
 Savant reasons internally before answering, and that reasoning is charged against the output budget (measured cap: 32k tokens). On open-ended corpora it can burn the whole budget and emit an empty answer (`finish_reason: length`). This is not a context-length failure: the 580k-token RFC run produced a report, while much smaller heterogeneous repos can fail.
 
-CrossDoc handles it in layers:
+CrossDocQ handles it in layers:
 
 - the default reasoning effort is `minimal` for every request (the only level that reliably leaves room for the report); override with `SUBQ_REASONING_EFFORT`;
 - the caps are enforced in code, not just asked for in the prompt: the report keeps the first 12 findings, the triage keeps 8 candidates, and both cap events are flagged in the report metadata;
@@ -89,12 +89,12 @@ Measured problems (2026-12-16/17, `subq-savant-1.4`):
 - **The context length is not the trigger**: the same day, a 580k-token corpus (18 RFCs) answered in 807 s, while a 19k-token corpus returned nothing. The failure follows the task's reasoning difficulty, not its size.
 - The single-pass 580k-token run hit the 32k output cap; the JSON repair recovered its findings, but the count (2) was a floor. The two-phase rerun over the same corpus returned 5 findings with every citation verified and no truncation.
 
-What CrossDoc does about it: defaults `reasoning_effort` to `minimal` for every request (override with `SUBQ_REASONING_EFFORT`), enforces the 12-finding and 8-candidate caps while parsing, and in `auto` mode falls back to a two-phase audit (triage then bounded detail), each phase with one terse retry. It also records how many characters went to reasoning (`meta.reasoningChars`). These reduce the chance of an empty answer; they cannot guarantee one, because the limit is the model's reasoning, not the context.
+What CrossDocQ does about it: defaults `reasoning_effort` to `minimal` for every request (override with `SUBQ_REASONING_EFFORT`), enforces the 12-finding and 8-candidate caps while parsing, and in `auto` mode falls back to a two-phase audit (triage then bounded detail), each phase with one terse retry. It also records how many characters went to reasoning (`meta.reasoningChars`). These reduce the chance of an empty answer; they cannot guarantee one, because the limit is the model's reasoning, not the context.
 
 ## Tests
 
 ```bash
-npm test     # node:test over the core: corpus assembly, report parsing, JSON repair, citation verification
+pnpm test     # node:test over the core: corpus assembly, report parsing, JSON repair, citation verification, planted-defect recall
 ```
 
 ## Viewing the example report
@@ -103,7 +103,7 @@ The UI has a **VIEW EXAMPLE** button (or open `/?example=1`) that loads the real
 
 ## An example run
 
-[`docs/example-report.md`](docs/example-report.md) is the real output of the CLI on the sample corpus: 13 findings (6 high, 6 medium, 1 low), every citation verified against the source, in one request of ~2,156 input tokens that took ~264s.
+[`docs/example-report.md`](docs/example-report.md) is the real output of the CLI on the sample corpus: 13 findings (6 high, 6 medium, 1 low), every citation verified against the source, in one request of ~2,156 input tokens that took ~264s. The saved run is one finding over the current 12-finding cap: the cap sorts by severity, so a live run keeps every high and medium finding and can only drop lows. Against the 13 planted defects, the saved run scores 13/13 and the capped view 12/13.
 
 ## Architecture
 
@@ -112,14 +112,20 @@ src/
   lib/
     subq.ts     SubQ API client (key read from env only)
     corpus.ts   corpus assembly, line numbering, size guard
-    prompt.ts   auditor prompt, JSON parsing, citation verification
+    prompt.ts   auditor prompt, JSON parsing, severity cap, citation verification
+    audit.ts    single-pass and two-phase orchestration, retry planning
+    recall.ts   planted-defect ground truth and recall scoring
+  components/
+    audit-board.tsx  upload, sample, example and report UI
   pages/
     index.tsx   upload UI
     _api/
       audit.ts  POST /audit  (multipart: files[], instruction)
       health.ts GET /health  (model + key status)
+      sample.ts GET /sample  (the sample corpus as files)
+      example.ts GET /example (the recorded run)
 scripts/
-  audit.ts      CLI over a folder or a list of files
+  scan.ts       CLI over a folder or a list of files
 samples/
   policies/     demo corpus with planted inconsistencies
 ```
@@ -130,10 +136,10 @@ Built with [Waku](https://waku.gg), React 19 and Tailwind CSS.
 
 - The audit is only as good as the model's attention over very large inputs; citations are verified, the interpretation is not.
 - Legacy binary `.doc` (Word 97-2003) is not parsed; modern `.docx` and PDF text layers are.
-- The report is capped at 12 findings, most severe first (a prompt cap, so the model stops analyzing instead of enumerating).
+- The report is capped at 12 findings, most severe first: findings are sorted by severity before the cap, so a low finding can never displace a high one. The saved example run contains 13 findings; a live run shows at most 12.
 
 ## License
 
-Apache License 2.0 (see [LICENSE](LICENSE)). Copyright 2026 Ariel-GonzAguer.
+Apache License 2.0 (see [LICENSE](LICENSE)). Copyright 2026 [Ariel-GonzAguer]("https://github.com/Ariel-GonzAguer").
 Chosen for a developer tool: permissive for use and embedding, with an
 explicit patent grant and trademark protection.

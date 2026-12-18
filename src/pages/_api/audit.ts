@@ -1,25 +1,22 @@
-import { runAudit } from '../../lib/audit.ts';
+import { runAudit } from "../../lib/audit.ts";
 import {
   CorpusTooLargeError,
   MAX_UPLOAD_BYTES,
   assembleCorpus,
   isSupportedText,
   readUploads,
-} from '../../lib/corpus.ts';
+} from "../../lib/corpus.ts";
 
 export const POST = async (request: Request): Promise<Response> => {
   try {
     const form = await request.formData();
     const files = form
-      .getAll('files')
+      .getAll("files")
       .filter((item): item is File => item instanceof File && item.size > 0);
-    const instruction = String(form.get('instruction') ?? '').trim();
+    const instruction = String(form.get("instruction") ?? "").trim();
 
     if (files.length === 0) {
-      return Response.json(
-        { error: 'Attach at least one document.' },
-        { status: 400 },
-      );
+      return Response.json({ error: "Attach at least one document." }, { status: 400 });
     }
 
     const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
@@ -32,15 +29,13 @@ export const POST = async (request: Request): Promise<Response> => {
       );
     }
 
-    const unsupported = files.filter(
-      (file) => !isSupportedText(file.name, file.type),
-    );
+    const unsupported = files.filter((file) => !isSupportedText(file.name, file.type));
     if (unsupported.length > 0) {
       return Response.json(
         {
           error:
-            `Unsupported file type: ${unsupported.map((f) => f.name).join(', ')}. ` +
-            'Use text-based documents (txt, md, pdf, csv, json, xml, html, log, yaml...).',
+            `Unsupported file type: ${unsupported.map((f) => f.name).join(", ")}. ` +
+            "Use text-based documents (txt, md, pdf, csv, json, xml, html, log, yaml...).",
         },
         { status: 415 },
       );
@@ -48,9 +43,7 @@ export const POST = async (request: Request): Promise<Response> => {
 
     const docs = await readUploads(files);
     const corpus = assembleCorpus(docs);
-    const outcome = await runAudit(corpus, docs, {
-      ...(instruction ? { instruction } : {}),
-    });
+    const outcome = await runAudit(corpus, docs, instruction ? { instruction } : {});
 
     if (!outcome.ok) {
       return Response.json(

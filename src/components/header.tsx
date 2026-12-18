@@ -1,4 +1,4 @@
-import { Link } from 'waku';
+import { Link } from "waku";
 
 export const Header = () => {
   return (
@@ -8,9 +8,7 @@ export const Header = () => {
           <span className="grid size-6 place-items-center bg-signal font-mono text-[11px] font-bold text-board">
             CD
           </span>
-          <span className="font-mono text-sm tracking-[0.22em] text-ink">
-            CROSSDOC
-          </span>
+          <span className="font-mono text-sm tracking-[0.22em] text-ink">CrossDocQ</span>
           <span className="hidden font-mono text-[10px] tracking-[0.16em] text-faint sm:inline">
             DOCUMENT-SET AUDITOR
           </span>

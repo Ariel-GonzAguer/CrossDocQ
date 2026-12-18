@@ -5,7 +5,7 @@ primary_target: "src/pages/index.tsx"
 related_targets: ["src/components/audit-board.tsx"]
 ---
 
-# Surface brief: CrossDoc home
+# Surface brief: CrossDocQ home
 
 Scope: `src/pages/index.tsx`, `src/components/*`, `src/pages/_api/audit.ts` (single-page audit surface).
 Mode: Operate.

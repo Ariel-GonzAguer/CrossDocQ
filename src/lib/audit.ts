@@ -1,4 +1,4 @@
-import type { CorpusDoc } from './corpus.ts';
+import type { CorpusDoc } from "./corpus.ts";
 import {
   SYSTEM_PROMPT,
   TRIAGE_PROMPT,
@@ -8,15 +8,15 @@ import {
   parseReport,
   parseTriage,
   verifyCitations,
-} from './prompt.ts';
-import type { AuditReport, ChatUsage } from './report-types.ts';
-import { chat, type ChatMessage } from './subq.ts';
+} from "./prompt.ts";
+import type { AuditReport, ChatUsage } from "./report-types.ts";
+import { chat, type ChatMessage } from "./subq.ts";
 
-import type { AuditMeta } from './report-types.ts';
+import type { AuditMeta } from "./report-types.ts";
 
 export type { AuditMeta };
 
-export type AuditMode = 'auto' | 'single' | 'two-phase';
+export type AuditMode = "auto" | "single" | "two-phase";
 
 export type AuditOutcome =
   | { ok: true; report: AuditReport; meta: AuditMeta }
@@ -38,20 +38,19 @@ export function planRetry(input: {
   contentLength: number;
   currentEffort?: string;
 }): RetryPlan {
-  const burnedOnReasoning =
-    input.finishReason === 'length' && input.contentLength === 0;
-  if (burnedOnReasoning && input.currentEffort !== 'minimal') {
+  const burnedOnReasoning = input.finishReason === "length" && input.contentLength === 0;
+  if (burnedOnReasoning && input.currentEffort !== "minimal") {
     return {
-      reasoningEffort: 'minimal',
+      reasoningEffort: "minimal",
       extraInstruction:
-        'The previous attempt exhausted its whole output budget on internal reasoning. ' +
-        'This time be terse: at most 10 findings, short fields, and answer with the JSON object only.',
+        "The previous attempt exhausted its whole output budget on internal reasoning. " +
+        "This time be terse: at most 10 findings, short fields, and answer with the JSON object only.",
     };
   }
   return {
     extraInstruction:
-      'Your previous answer was empty or not valid JSON. Reply with ONLY the JSON object ' +
-      'matching the requested schema, no markdown fence, no commentary.',
+      "Your previous answer was empty or not valid JSON. Reply with ONLY the JSON object " +
+      "matching the requested schema, no markdown fence, no commentary.",
   };
 }
 
@@ -60,28 +59,29 @@ export function explainFailure(error: string): string {
   if (!/finish_reason: length/.test(error)) return error;
   return (
     `${error}\n` +
-    'The model spent the entire output budget before writing the report. What helps: ' +
-    'run with SUBQ_REASONING_EFFORT=minimal, or audit a smaller subset (for a repo: docs/ + README.md ' +
-    'instead of the whole tree). What does not help: raising SUBQ_MAX_TOKENS above 32k, because ' +
-    'the model stops at 32k output tokens anyway.'
+    "The model spent the entire output budget before writing the report. What helps: " +
+    "run with SUBQ_REASONING_EFFORT=minimal, or audit a smaller subset (for a repo: docs/ + README.md " +
+    "instead of the whole tree). What does not help: raising SUBQ_MAX_TOKENS above 32k, because " +
+    "the model stops at 32k output tokens anyway."
   );
 }
 
-function describeFailure(error: string | undefined, finishReason: string | null, contentLength: number, reasoningChars: number): string {
-  const base = error ?? 'unparsable output';
+function describeFailure(
+  error: string | undefined,
+  finishReason: string | null,
+  contentLength: number,
+  reasoningChars: number,
+): string {
+  const base = error ?? "unparsable output";
   return (
-    `${base} (finish_reason: ${finishReason ?? 'none'}, ` +
+    `${base} (finish_reason: ${finishReason ?? "none"}, ` +
     `${contentLength} chars, ${reasoningChars} reasoning chars)`
   );
 }
 
-function burnedOnReasoning(finishReason: string | null, contentLength: number): boolean {
-  return finishReason === 'length' && contentLength === 0;
-}
-
 type Corpus = {
   text: string;
-  docs: AuditMeta['docs'];
+  docs: AuditMeta["docs"];
   chars: number;
   approxTokens: number;
 };
@@ -105,24 +105,29 @@ export async function runAudit(
   options: { instruction?: string; maxAttempts?: number; mode?: AuditMode } = {},
 ): Promise<AuditOutcome> {
   const started = Date.now();
-  const mode = options.mode ?? 'auto';
+  const mode = options.mode ?? "auto";
   // Higher efforts burn the 32k output budget on internal reasoning and can
   // return zero content (measured 2026-12-16/17: finish_reason length with 0
   // chars at the default effort, a normal report at minimal). Minimal is the
   // default everywhere; override with SUBQ_REASONING_EFFORT.
-  const reasoningEffort = process.env.SUBQ_REASONING_EFFORT || 'minimal';
+  const reasoningEffort = process.env.SUBQ_REASONING_EFFORT || "minimal";
   const deps: Deps = {
     started,
     ...(options.instruction ? { instruction: options.instruction } : {}),
     ...(reasoningEffort ? { reasoningEffort } : {}),
   };
 
-  if (mode === 'two-phase') {
+  if (mode === "two-phase") {
     return runTwoPhase(corpus, docs, deps);
   }
 
-  const single = await runSinglePass(corpus, docs, deps, mode === 'auto' ? 1 : (options.maxAttempts ?? 2));
-  if (single.ok || mode === 'single') return single;
+  const single = await runSinglePass(
+    corpus,
+    docs,
+    deps,
+    mode === "auto" ? 1 : (options.maxAttempts ?? 2),
+  );
+  if (single.ok || mode === "single") return single;
 
   if (/finish_reason: length/.test(single.error)) {
     const two = await runTwoPhase(corpus, docs, deps);
@@ -144,23 +149,21 @@ async function runSinglePass(
   maxAttempts: number,
 ): Promise<AuditOutcome> {
   const messages: ChatMessage[] = [
-    { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: buildUserPrompt(corpus.text, deps.instruction) },
+    { role: "system", content: SYSTEM_PROMPT },
+    { role: "user", content: buildUserPrompt(corpus.text, deps.instruction) },
   ];
 
-  let lastRaw = '';
-  let lastError = 'unknown error';
+  let lastRaw = "";
+  let lastError = "unknown error";
   let usage: ChatUsage = null;
-  let model = '';
+  let model = "";
   let attempts = 0;
   let reasoningEffort = deps.reasoningEffort;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     attempts = attempt;
     // maxTokens is left to chat(): SUBQ_MAX_TOKENS (default 32k).
-    const result = await chat(messages, {
-      ...(reasoningEffort ? { reasoningEffort } : {}),
-    });
+    const result = await chat(messages, reasoningEffort ? { reasoningEffort } : {});
     model = result.model;
     usage = result.usage;
 
@@ -179,7 +182,7 @@ async function runSinglePass(
           elapsedMs: Date.now() - deps.started,
           attempts,
           citationCheck: checked.stats,
-          mode: 'single',
+          mode: "single",
           reasoningChars: result.reasoningChars,
           ...(parsed.truncated ? { truncated: true } : {}),
           ...(parsed.findingsCapped ? { findingsCapped: true } : {}),
@@ -202,8 +205,8 @@ async function runSinglePass(
         ...(reasoningEffort ? { currentEffort: reasoningEffort } : {}),
       });
       if (plan.reasoningEffort) reasoningEffort = plan.reasoningEffort;
-      messages.push({ role: 'assistant', content: result.content || '(empty)' });
-      messages.push({ role: 'user', content: plan.extraInstruction });
+      messages.push({ role: "assistant", content: result.content || "(empty)" });
+      messages.push({ role: "user", content: plan.extraInstruction });
     }
   }
 
@@ -216,18 +219,14 @@ async function runSinglePass(
  * the whole corpus, so the long-context mechanism is unchanged. Each phase
  * gets one terse retry when its answer comes back empty or unparsable.
  */
-async function runTwoPhase(
-  corpus: Corpus,
-  docs: CorpusDoc[],
-  deps: Deps,
-): Promise<AuditOutcome> {
-  const effort = deps.reasoningEffort ?? 'minimal';
+async function runTwoPhase(corpus: Corpus, docs: CorpusDoc[], deps: Deps): Promise<AuditOutcome> {
+  const effort = deps.reasoningEffort ?? "minimal";
   let attempts = 0;
 
   /* Phase 1: triage. Tiny output; one terse retry when it fails. */
   const triageMessages: ChatMessage[] = [
-    { role: 'system', content: TRIAGE_PROMPT },
-    { role: 'user', content: buildTriageUserPrompt(corpus.text, deps.instruction) },
+    { role: "system", content: TRIAGE_PROMPT },
+    { role: "user", content: buildTriageUserPrompt(corpus.text, deps.instruction) },
   ];
 
   let triage = await chat(triageMessages, { reasoningEffort: effort });
@@ -237,12 +236,12 @@ async function runTwoPhase(
     triage = await chat(
       [
         ...triageMessages,
-        { role: 'assistant', content: triage.content || '(empty)' },
+        { role: "assistant", content: triage.content || "(empty)" },
         {
-          role: 'user',
+          role: "user",
           content:
-            'Your previous answer was empty or not valid JSON. Reply with ONLY the JSON ' +
-            'object: at most 8 candidates, one short line each, no reasoning in the answer.',
+            "Your previous answer was empty or not valid JSON. Reply with ONLY the JSON " +
+            "object: at most 8 candidates, one short line each, no reasoning in the answer.",
         },
       ],
       { reasoningEffort: effort },
@@ -257,7 +256,7 @@ async function runTwoPhase(
       ok: false,
       error: explainFailure(
         describeFailure(
-          parsedTriage.error ?? 'Triage returned no candidates.',
+          parsedTriage.error ?? "Triage returned no candidates.",
           triage.finishReason,
           triage.content.length,
           triage.reasoningChars,
@@ -270,9 +269,9 @@ async function runTwoPhase(
 
   /* Phase 2: detail. Verify the candidates; one terse retry when it fails. */
   const detailMessages: ChatMessage[] = [
-    { role: 'system', content: SYSTEM_PROMPT },
+    { role: "system", content: SYSTEM_PROMPT },
     {
-      role: 'user',
+      role: "user",
       content: buildDetailUserPrompt(corpus.text, candidates, deps.instruction),
     },
   ];
@@ -284,13 +283,13 @@ async function runTwoPhase(
     detail = await chat(
       [
         ...detailMessages,
-        { role: 'assistant', content: detail.content || '(empty)' },
+        { role: "assistant", content: detail.content || "(empty)" },
         {
-          role: 'user',
+          role: "user",
           content:
-            'Your previous answer was empty or not valid JSON. Verify only your strongest ' +
-            'candidates (at most 5) and reply with ONLY the JSON object: summary + findings, ' +
-            'one-sentence details, at most 2 citations each.',
+            "Your previous answer was empty or not valid JSON. Verify only your strongest " +
+            "candidates (at most 5) and reply with ONLY the JSON object: summary + findings, " +
+            "one-sentence details, at most 2 citations each.",
         },
       ],
       { reasoningEffort: effort },
@@ -328,7 +327,7 @@ async function runTwoPhase(
       elapsedMs: Date.now() - deps.started,
       attempts,
       citationCheck: checked.stats,
-      mode: 'two-phase',
+      mode: "two-phase",
       triageCandidates: candidates.length,
       reasoningChars: detail.reasoningChars,
       ...(parsed.truncated ? { truncated: true } : {}),

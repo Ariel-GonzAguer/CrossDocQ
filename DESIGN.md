@@ -1,5 +1,5 @@
 ---
-name: CrossDoc
+name: CrossDocQ
 description: Global consistency audit for document sets, powered by SubQ Savant.
 colors:
   board: "#070b10"
@@ -75,7 +75,7 @@ components:
 
 ## Overview
 
-CrossDoc is a departure board for documents: a corpus checks in on the left as a
+CrossDocQ is a departure board for documents: a corpus checks in on the left as a
 manifest, and its findings arrive on a board where every row is a flight and
 every citation is a segment of a boarding pass.
 

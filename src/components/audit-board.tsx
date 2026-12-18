@@ -1,31 +1,18 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { docCode, formatBytes, pad, severityRank } from '../lib/format';
-import type {
-  AuditResponse,
-  Finding,
-  SampleFile,
-} from '../lib/report-types';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { docCode, formatBytes, pad, severityRank } from "../lib/format";
+import type { AuditResponse, Finding, SampleFile } from "../lib/report-types";
 
-const SEVERITY: Record<
-  Finding['severity'],
-  { label: string; text: string }
-> = {
-  high: { label: 'HIGH', text: 'text-alert' },
-  medium: { label: 'MED', text: 'text-caution' },
-  low: { label: 'LOW', text: 'text-cold' },
+const SEVERITY: Record<Finding["severity"], { label: string; text: string }> = {
+  high: { label: "HIGH", text: "text-alert" },
+  medium: { label: "MED", text: "text-caution" },
+  low: { label: "LOW", text: "text-cold" },
 };
 
-export function AuditBoard({
-  hasKey,
-  model,
-}: {
-  hasKey: boolean;
-  model: string;
-}) {
+export function AuditBoard({ hasKey, model }: { hasKey: boolean; model: string }) {
   const [files, setFiles] = useState<{ file: File; lines: number | null }[]>([]);
-  const [instruction, setInstruction] = useState('');
+  const [instruction, setInstruction] = useState("");
   const [loading, setLoading] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -38,10 +25,10 @@ export function AuditBoard({
 
   useEffect(() => {
     if (!result) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     boardRef.current?.scrollIntoView({
-      behavior: reduce ? 'auto' : 'smooth',
-      block: 'start',
+      behavior: reduce ? "auto" : "smooth",
+      block: "start",
     });
   }, [result]);
 
@@ -53,8 +40,8 @@ export function AuditBoard({
   }, [loading]);
 
   useEffect(() => {
-    if (!new URLSearchParams(window.location.search).has('example')) return;
-    fetch('/example')
+    if (!new URLSearchParams(window.location.search).has("example")) return;
+    fetch("/example")
       .then((response) => response.json())
       .then((data) => setResult(data as AuditResponse))
       .catch(() => undefined);
@@ -62,9 +49,7 @@ export function AuditBoard({
 
   const addFiles = useCallback((incoming: File[]) => {
     setFiles((current) => {
-      const known = new Set(
-        current.map((entry) => `${entry.file.name}:${entry.file.size}`),
-      );
+      const known = new Set(current.map((entry) => `${entry.file.name}:${entry.file.size}`));
       return [
         ...current,
         ...incoming
@@ -76,12 +61,10 @@ export function AuditBoard({
       file
         .text()
         .then((text) => {
-          const lines = text.length === 0 ? 0 : text.split('\n').length;
+          const lines = text.length === 0 ? 0 : text.split("\n").length;
           setFiles((current) =>
             current.map((entry) =>
-              entry.file === file && entry.lines === null
-                ? { ...entry, lines }
-                : entry,
+              entry.file === file && entry.lines === null ? { ...entry, lines } : entry,
             ),
           );
         })
@@ -97,18 +80,18 @@ export function AuditBoard({
     setSampleLoading(true);
     setError(null);
     try {
-      const response = await fetch('/sample');
+      const response = await fetch("/sample");
       const data = await response.json();
-      if (!response.ok) throw new Error(data?.error ?? 'Sample not available.');
+      if (!response.ok) throw new Error(data?.error ?? "Sample not available.");
       const loaded = (data.files as SampleFile[]).map((file) => ({
-        file: new File([file.content], file.name, { type: 'text/markdown' }),
-        lines: file.content.length === 0 ? 0 : file.content.split('\n').length,
+        file: new File([file.content], file.name, { type: "text/markdown" }),
+        lines: file.content.length === 0 ? 0 : file.content.split("\n").length,
       }));
       setFiles(loaded);
       setResult(null);
       setSeen(new Set());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sample not available.');
+      setError(err instanceof Error ? err.message : "Sample not available.");
     } finally {
       setSampleLoading(false);
     }
@@ -117,7 +100,7 @@ export function AuditBoard({
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (files.length === 0) {
-      setError('Attach at least one document.');
+      setError("Attach at least one document.");
       return;
     }
     setLoading(true);
@@ -126,11 +109,11 @@ export function AuditBoard({
     setSeen(new Set());
 
     const body = new FormData();
-    for (const entry of files) body.append('files', entry.file);
-    body.append('instruction', instruction);
+    for (const entry of files) body.append("files", entry.file);
+    body.append("instruction", instruction);
 
     try {
-      const response = await fetch('/audit', { method: 'POST', body });
+      const response = await fetch("/audit", { method: "POST", body });
       const data = await response.json();
       if (!response.ok) {
         setError(data?.error ?? `Request failed (${response.status}).`);
@@ -138,7 +121,7 @@ export function AuditBoard({
         setResult(data as AuditResponse);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error.');
+      setError(err instanceof Error ? err.message : "Network error.");
     } finally {
       setLoading(false);
     }
@@ -147,12 +130,12 @@ export function AuditBoard({
   const downloadJson = () => {
     if (!result) return;
     const blob = new Blob([JSON.stringify(result, null, 2)], {
-      type: 'application/json',
+      type: "application/json",
     });
     const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
+    const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = 'crossdoc-report.json';
+    anchor.download = "CrossDocQ-report.json";
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -191,12 +174,11 @@ export function AuditBoard({
           onDrop={(event) => {
             event.preventDefault();
             setDragging(false);
-            if (event.dataTransfer.files.length > 0)
-              addFiles(Array.from(event.dataTransfer.files));
+            if (event.dataTransfer.files.length > 0) addFiles(Array.from(event.dataTransfer.files));
           }}
           onClick={() => inputRef.current?.click()}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
+            if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
               inputRef.current?.click();
             }
@@ -205,9 +187,9 @@ export function AuditBoard({
           tabIndex={0}
           aria-label="Add documents: drop files or press Enter to browse"
           className={[
-            'group flex cursor-pointer flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-rule px-1 py-6 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal sm:py-8',
-            dragging ? 'bg-signal/10' : 'hover:bg-panel',
-          ].join(' ')}
+            "group flex cursor-pointer flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-rule px-1 py-6 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal sm:py-8",
+            dragging ? "bg-signal/10" : "hover:bg-panel",
+          ].join(" ")}
         >
           <div className="flex items-baseline gap-4">
             <span className="font-mono text-2xl font-medium tracking-[0.08em] text-ink sm:text-3xl">
@@ -229,22 +211,18 @@ export function AuditBoard({
             className="hidden"
             onChange={(event) => {
               if (event.target.files) addFiles(Array.from(event.target.files));
-              event.target.value = '';
+              event.target.value = "";
             }}
           />
         </div>
 
         {/* Manifest rows */}
         <table className="w-full border-collapse text-left">
-          <caption className="sr-only">
-            Documents queued for the audit
-          </caption>
+          <caption className="sr-only">Documents queued for the audit</caption>
           <thead>
             <tr className="font-mono text-[10px] tracking-[0.18em] text-faint">
               <th className="w-10 py-1.5 pl-1 font-normal">SEQ</th>
-              <th className="hidden w-16 py-1.5 font-normal sm:table-cell">
-                DOC
-              </th>
+              <th className="hidden w-16 py-1.5 font-normal sm:table-cell">DOC</th>
               <th className="py-1.5 font-normal">FILE</th>
               <th className="w-14 py-1.5 text-right font-normal">LINES</th>
               <th className="w-20 py-1.5 text-right font-normal">SIZE</th>
@@ -273,11 +251,9 @@ export function AuditBoard({
                   <td className="hidden py-2 font-mono text-[10px] tracking-[0.12em] text-signal sm:table-cell">
                     {docCode(file.name)}
                   </td>
-                  <td className="max-w-0 truncate py-2 pr-3 text-sm text-ink">
-                    {file.name}
-                  </td>
+                  <td className="max-w-0 truncate py-2 pr-3 text-sm text-ink">{file.name}</td>
                   <td className="py-2 text-right font-mono text-[10px] text-faint tnum">
-                    {lines === null ? '···' : lines.toLocaleString()}
+                    {lines === null ? "···" : lines.toLocaleString()}
                   </td>
                   <td className="py-2 text-right font-mono text-[10px] text-faint tnum">
                     {formatBytes(file.size)}
@@ -307,7 +283,7 @@ export function AuditBoard({
             type="text"
             value={instruction}
             onChange={(event) => setInstruction(event.target.value)}
-            placeholder="e.g. plazos, montos, versiones viejas"
+            placeholder="e.g. deadlines, amounts, old versions"
             className="mt-1 w-full border-b border-rule bg-transparent py-2 font-mono text-sm text-ink placeholder:text-faint focus:border-signal focus:outline-none"
           />
         </label>
@@ -317,12 +293,12 @@ export function AuditBoard({
           <button
             type="submit"
             disabled={loading || !hasKey}
-            title={hasKey ? undefined : 'SUBQ_API_KEY is not set on the server'}
+            title={hasKey ? undefined : "SUBQ_API_KEY is not set on the server"}
             className="group flex items-center gap-3 bg-signal px-5 py-2.5 font-mono text-[11px] font-semibold tracking-[0.18em] text-board transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-35"
           >
-            {loading ? 'AUDITING' : 'AUDIT CORPUS'}
+            {loading ? "AUDITING" : "AUDIT CORPUS"}
             <span aria-hidden className="text-sm leading-none">
-              {loading ? '···' : '→'}
+              {loading ? "···" : "→"}
             </span>
           </button>
           <button
@@ -331,12 +307,12 @@ export function AuditBoard({
             disabled={loading || sampleLoading}
             className="border border-rule px-4 py-2.5 font-mono text-[11px] tracking-[0.16em] text-muted transition hover:border-muted hover:text-ink disabled:opacity-35"
           >
-            {sampleLoading ? 'LOADING' : 'LOAD SAMPLE SET'}
+            {sampleLoading ? "LOADING" : "LOAD SAMPLE SET"}
           </button>
           <button
             type="button"
             onClick={() => {
-              fetch('/example')
+              fetch("/example")
                 .then((response) => response.json())
                 .then((data) => setResult(data as AuditResponse))
                 .catch(() => undefined);
@@ -386,12 +362,8 @@ export function AuditBoard({
 
       {error && (
         <div className="mt-6 border border-alert/40 bg-alert/10 px-4 py-3">
-          <p className="font-mono text-[10px] tracking-[0.18em] text-alert">
-            REQUEST FAILED
-          </p>
-          <p className="mt-1 text-sm leading-relaxed break-words text-alert/90">
-            {error}
-          </p>
+          <p className="font-mono text-[10px] tracking-[0.18em] text-alert">REQUEST FAILED</p>
+          <p className="mt-1 text-sm leading-relaxed break-words text-alert/90">{error}</p>
         </div>
       )}
 
@@ -413,14 +385,9 @@ export function AuditBoard({
             <Stat label="DOCS" value={String(result.meta.docs.length)} />
             <Stat
               label="LINES"
-              value={result.meta.docs
-                .reduce((sum, doc) => sum + doc.lines, 0)
-                .toLocaleString()}
+              value={result.meta.docs.reduce((sum, doc) => sum + doc.lines, 0).toLocaleString()}
             />
-            <Stat
-              label="IN TOK"
-              value={`~${result.meta.approxInputTokens.toLocaleString()}`}
-            />
+            <Stat label="IN TOK" value={`~${result.meta.approxInputTokens.toLocaleString()}`} />
             <Stat label="FINDINGS" value={String(findings.length)} />
             <Stat
               label="CITATIONS"
@@ -429,20 +396,17 @@ export function AuditBoard({
             />
             <Stat
               label="OUT TOK"
-              value={
-                result.meta.usage?.completionTokens?.toLocaleString() ?? 'n/a'
-              }
+              value={result.meta.usage?.completionTokens?.toLocaleString() ?? "n/a"}
             />
           </dl>
 
           <p className="mt-4 max-w-[75ch] text-sm leading-relaxed text-ink">
-            {result.report.summary || 'No summary returned.'}
+            {result.report.summary || "No summary returned."}
           </p>
 
           <div className="mt-6 flex items-baseline justify-between border-b border-rule pb-1.5">
             <h3 className="font-mono text-[10px] tracking-[0.2em] text-faint">
-              GATE BOARD · {pad(findings.length, 2)} FINDINGS, MOST SEVERE
-              FIRST
+              GATE BOARD · {pad(findings.length, 2)} FINDINGS, MOST SEVERE FIRST
             </h3>
             <button
               type="button"
@@ -462,16 +426,12 @@ export function AuditBoard({
               {findings.map((finding, index) => {
                 const severity = SEVERITY[finding.severity];
                 const unseen = !seen.has(index);
-                const verified = finding.citations.filter(
-                  (citation) => citation.verified,
-                ).length;
+                const verified = finding.citations.filter((citation) => citation.verified).length;
                 return (
                   <li key={index} className="border-b border-rule">
                     <details
                       className={`group ${
-                        unseen && finding.severity === 'high'
-                          ? 'gate-flash'
-                          : ''
+                        unseen && finding.severity === "high" ? "gate-flash" : ""
                       }`}
                       onToggle={(event) => {
                         if (event.currentTarget.open) {
@@ -487,9 +447,7 @@ export function AuditBoard({
                         <span className="font-mono text-[11px] text-faint tnum">
                           {pad(index + 1, 2)}
                         </span>
-                        <span
-                          className={`font-mono text-[10px] tracking-[0.1em] ${severity.text}`}
-                        >
+                        <span className={`font-mono text-[10px] tracking-[0.1em] ${severity.text}`}>
                           {severity.label}
                         </span>
                         <span className="min-w-0">
@@ -497,25 +455,18 @@ export function AuditBoard({
                             {finding.title}
                           </span>
                           <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] tracking-[0.12em] text-faint">
-                            <span className="text-muted">
-                              {finding.type.toUpperCase()}
-                            </span>
+                            <span className="text-muted">{finding.type.toUpperCase()}</span>
                             <span>
-                              {finding.citations.length} CIT · {verified}/
-                              {finding.citations.length} VERIFIED
+                              {finding.citations.length} CIT · {verified}/{finding.citations.length}{" "}
+                              VERIFIED
                             </span>
                           </span>
                         </span>
                         <span className="flex items-center gap-3 self-center">
                           {unseen && (
-                            <span
-                              className="size-1.5 rounded-full bg-signal"
-                              aria-label="new"
-                            />
+                            <span className="size-1.5 rounded-full bg-signal" aria-label="new" />
                           )}
-                          <span className="chevron font-mono text-xs text-faint">
-                            ›
-                          </span>
+                          <span className="chevron font-mono text-xs text-faint">›</span>
                         </span>
                       </summary>
 
@@ -534,31 +485,22 @@ export function AuditBoard({
                               </span>
                             </div>
                             {finding.citations.map((citation, citationIndex) => (
-                              <div
-                                key={citationIndex}
-                                className={citationIndex > 0 ? 'perf' : ''}
-                              >
+                              <div key={citationIndex} className={citationIndex > 0 ? "perf" : ""}>
                                 <div className="flex items-center justify-between gap-3 px-3 py-1.5 font-mono text-[10px]">
                                   <span className="flex min-w-0 items-center gap-2">
                                     <span
                                       className={`w-14 shrink-0 text-[10px] tracking-[0.08em] ${
-                                        citation.verified
-                                          ? 'text-clear'
-                                          : 'text-caution'
+                                        citation.verified ? "text-clear" : "text-caution"
                                       }`}
                                     >
-                                      {citation.verified ? 'VERIFIED' : 'UNVER'}
+                                      {citation.verified ? "VERIFIED" : "UNVER"}
                                     </span>
-                                    <span className="text-signal">
-                                      {docCode(citation.doc)}
-                                    </span>
+                                    <span className="text-signal">{docCode(citation.doc)}</span>
                                     <span className="truncate text-muted">
                                       {citation.doc}:{citation.line}
                                     </span>
                                   </span>
-                                  <span className="text-faint tnum">
-                                    L{pad(citation.line, 3)}
-                                  </span>
+                                  <span className="text-faint tnum">L{pad(citation.line, 3)}</span>
                                 </div>
                                 {citation.quote && (
                                   <blockquote className="border-t border-rule px-3 py-2 font-mono text-[11px] leading-relaxed text-muted">
@@ -582,27 +524,11 @@ export function AuditBoard({
   );
 }
 
-function Stat({
-  label,
-  value,
-  verified,
-}: {
-  label: string;
-  value: string;
-  verified?: boolean;
-}) {
+function Stat({ label, value, verified }: { label: string; value: string; verified?: boolean }) {
   return (
     <div className="border-r border-rule px-3 py-2 last:border-r-0">
-      <dt className="font-mono text-[10px] tracking-[0.18em] text-faint">
-        {label}
-      </dt>
-      <dd
-        className={`font-mono text-sm tnum ${
-          verified ? 'text-clear' : 'text-ink'
-        }`}
-      >
-        {value}
-      </dd>
+      <dt className="font-mono text-[10px] tracking-[0.18em] text-faint">{label}</dt>
+      <dd className={`font-mono text-sm tnum ${verified ? "text-clear" : "text-ink"}`}>{value}</dd>
     </div>
   );
 }
