@@ -74,10 +74,15 @@ function extractJson(raw: string): string | null {
 
 const SEVERITIES: Severity[] = ['high', 'medium', 'low'];
 
+/** Hard caps enforced while parsing, so prompt and code cannot drift apart. */
+export const MAX_FINDINGS = 12;
+export const MAX_TRIAGE_CANDIDATES = 8;
+
 export function parseReport(raw: string): {
   report: AuditReport | null;
   error?: string;
   truncated?: boolean;
+  findingsCapped?: boolean;
 } {
   const json = extractJson(raw);
   if (!json) return { report: null, error: 'No JSON object found in the model output.' };
@@ -134,7 +139,17 @@ export function parseReport(raw: string): {
     });
   }
 
-  return { report: { summary, findings }, truncated };
+  const findingsCapped = findings.length > MAX_FINDINGS;
+  const report: AuditReport = {
+    summary,
+    findings: findings.slice(0, MAX_FINDINGS),
+  };
+
+  return {
+    report,
+    truncated,
+    ...(findingsCapped ? { findingsCapped: true } : {}),
+  };
 }
 
 function normalizeForMatch(value: string): string {
@@ -201,6 +216,8 @@ export type ReportMeta = {
   attempts?: number;
   citationCheck?: CitationCheck;
   truncated?: boolean;
+  reasoningChars?: number;
+  findingsCapped?: boolean;
 };
 
 export function reportToMarkdown(
@@ -229,6 +246,11 @@ export function reportToMarkdown(
         ? ' (input estimated from characters)'
         : ''),
   );
+  if (meta.reasoningChars !== undefined) {
+    lines.push(
+      `Reasoning (final attempt): ${meta.reasoningChars.toLocaleString()} chars`,
+    );
+  }
   if (meta.elapsedMs !== undefined) {
     lines.push(`Elapsed: ${(meta.elapsedMs / 1000).toFixed(1)}s`);
   }
@@ -242,6 +264,12 @@ export function reportToMarkdown(
   }
   if (meta.truncated) {
     lines.push('Note: the answer reached the output budget; the report is partial.');
+  }
+  if (meta.findingsCapped) {
+    lines.push(
+      `Note: the model listed more than ${MAX_FINDINGS} findings; ` +
+        `the report keeps the first ${MAX_FINDINGS}.`,
+    );
   }
   lines.push('');
   lines.push('## Summary', '', report.summary || '(no summary)', '');
@@ -357,5 +385,5 @@ export function parseTriage(raw: string): { candidates: TriageCandidate[] | null
         : [],
     });
   }
-  return { candidates };
+  return { candidates: candidates.slice(0, MAX_TRIAGE_CANDIDATES) };
 }

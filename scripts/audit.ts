@@ -129,6 +129,8 @@ async function main() {
       attempts: meta.attempts,
       citationCheck: meta.citationCheck,
       ...(meta.truncated ? { truncated: true } : {}),
+      ...(meta.reasoningChars !== undefined ? { reasoningChars: meta.reasoningChars } : {}),
+      ...(meta.findingsCapped ? { findingsCapped: true } : {}),
     }),
   );
 

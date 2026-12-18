@@ -54,7 +54,7 @@ Text-based documents: `.txt`, `.md`, `.csv`, `.json`, `.jsonl`, `.xml`, `.html`,
 
 ![The UI showing a real audit report](docs/screenshot-report.png)
 
-- Variables opcionales para corridas grandes: `SUBQ_MAX_TOKENS` (presupuesto de salida, por defecto 32k) y `SUBQ_REASONING_EFFORT` (`minimal` es el valor más bajo aceptado y el recomendado para corpus grandes; `none` está rechazado).
+- Optional settings for large runs: `SUBQ_MAX_TOKENS` (output budget, default 32k) and `SUBQ_REASONING_EFFORT` (default `minimal`, the lowest accepted value and the only one that reliably leaves room for the report; `none` is rejected by the API).
 
 ## A long-context run: 580k tokens over the HTTP RFCs
 
@@ -73,9 +73,10 @@ Savant reasons internally before answering, and that reasoning is charged agains
 
 CrossDoc handles it in layers:
 
-- the report is capped at 12 findings, so the model stops analyzing instead of enumerating;
+- the default reasoning effort is `minimal` for every request (the only level that reliably leaves room for the report); override with `SUBQ_REASONING_EFFORT`;
+- the caps are enforced in code, not just asked for in the prompt: the report keeps the first 12 findings, the triage keeps 8 candidates, and both cap events are flagged in the report metadata;
 - in the default `auto` mode, a failed single pass switches to a **two-phase audit**: a cheap triage list (max 8 candidates, tiny output), then one bounded detail pass that only verifies those candidates. Every phase still sends the whole corpus, so the long-context mechanism does not change;
-- the retry lowers `reasoning_effort` and asks for a terser answer instead of repeating the same request.
+- every phase carries one terse retry (same effort, an "answer with JSON only, at most N items" instruction) instead of repeating the same request.
 
 Force a mode with `--two-phase` on the CLI (or `mode: 'two-phase' | 'single'` in `runAudit`). What does not help: raising `SUBQ_MAX_TOKENS` above 32k, since the model stops at 32k output tokens anyway.
 
@@ -87,7 +88,7 @@ Measured problems (2026-12-16/17, `subq-savant-1.4`):
 - **The context length is not the trigger**: the same day, a 580k-token corpus (18 RFCs) answered in 807 s, while a 19k-token corpus returned nothing. The failure follows the task's reasoning difficulty, not its size.
 - On the 580k-token run the answer also hit the 32k output cap; the JSON repair recovered the complete findings and summary, so the count is a floor, not a ceiling.
 
-What CrossDoc does about it: caps the report at 12 findings, switches in `auto` mode to a two-phase audit (triage then bounded detail), uses `reasoning_effort: minimal` for the triage and the retries, and exposes `SUBQ_MAX_TOKENS` / `SUBQ_REASONING_EFFORT`. These reduce the chance of an empty answer; they cannot guarantee one, because the limit is the model's reasoning, not the context.
+What CrossDoc does about it: defaults `reasoning_effort` to `minimal` for every request (override with `SUBQ_REASONING_EFFORT`), enforces the 12-finding and 8-candidate caps while parsing, and in `auto` mode falls back to a two-phase audit (triage then bounded detail), each phase with one terse retry. It also records how many characters went to reasoning (`meta.reasoningChars`). These reduce the chance of an empty answer; they cannot guarantee one, because the limit is the model's reasoning, not the context.
 
 ## Tests
 

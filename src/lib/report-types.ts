@@ -43,6 +43,10 @@ export type AuditMeta = {
   mode?: 'single' | 'two-phase';
   triageCandidates?: number;
   truncated?: boolean;
+  /** Internal-reasoning chars of the attempt that produced the report. */
+  reasoningChars?: number;
+  /** The model listed more findings than MAX_FINDINGS; the extras were dropped. */
+  findingsCapped?: boolean;
 };
 
 export type AuditResponse = { report: AuditReport; meta: AuditMeta };

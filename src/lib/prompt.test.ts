@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { CorpusTooLargeError, assembleCorpus, docFromText } from './corpus.ts';
-import { parseReport, verifyCitations } from './prompt.ts';
+import { MAX_FINDINGS, MAX_TRIAGE_CANDIDATES, parseReport, parseTriage, verifyCitations } from './prompt.ts';
 
 const VALID = JSON.stringify({
   summary: 'The corpus is inconsistent.',
@@ -196,5 +196,49 @@ describe('parseTriage', () => {
     const { candidates, error } = parseTriage('no candidates here');
     assert.equal(candidates, null);
     assert.ok(error);
+  });
+});
+
+describe('output caps', () => {
+  const finding = (n: number) => ({
+    severity: 'medium',
+    type: 'contradiction',
+    title: `Finding ${n}`,
+    detail: 'd',
+    citations: [
+      { doc: 'policy.md', line: 3, quote: 'Backups are retained for 35 days' },
+    ],
+  });
+
+  it('caps findings at MAX_FINDINGS and flags it', () => {
+    const raw = JSON.stringify({
+      summary: 's',
+      findings: Array.from({ length: MAX_FINDINGS + 5 }, (_, i) => finding(i + 1)),
+    });
+    const parsed = parseReport(raw);
+    assert.ok(parsed.report);
+    assert.equal(parsed.report!.findings.length, MAX_FINDINGS);
+    assert.equal(parsed.findingsCapped, true);
+  });
+
+  it('does not flag the cap when the model stayed within it', () => {
+    const raw = JSON.stringify({ summary: 's', findings: [finding(1)] });
+    const parsed = parseReport(raw);
+    assert.equal(parsed.findingsCapped, undefined);
+  });
+
+  it('caps triage candidates at MAX_TRIAGE_CANDIDATES', () => {
+    const raw = JSON.stringify({
+      candidatos: Array.from({ length: MAX_TRIAGE_CANDIDATES + 4 }, (_, i) => ({
+        id: i + 1,
+        tipo: 'contradiction',
+        resumen: `candidate ${i + 1}`,
+        docs: ['a.md'],
+        lineas: [1],
+      })),
+    });
+    const parsed = parseTriage(raw);
+    assert.ok(parsed.candidates);
+    assert.equal(parsed.candidates!.length, MAX_TRIAGE_CANDIDATES);
   });
 });
