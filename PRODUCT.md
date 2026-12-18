@@ -34,7 +34,7 @@ Global consistency audit over the whole corpus in a single request to SubQ Savan
 - The model returns strict JSON: summary + findings (severity, type, title, detail, citations).
 - Every citation is verified against the source (doc exists, line in range, quote appears within ±2 lines); unverified citations are marked, never dropped or silently trusted.
 - One automatic retry when the output is empty or unparsable.
-- Text-only formats: PDF/DOCX extraction is undecided/roadmap.
+- PDF (text layer, `unpdf`) and `.docx` (`mammoth`) are parsed; legacy binary `.doc` is not.
 - Built with Waku (React 19) + Tailwind CSS, no database.
 
 ## Evidence on Hand

@@ -4,6 +4,8 @@
 
 Drop a whole folder of documents and CrossDoc returns the contradictions between them, broken cross-references, orphan obligations, stale rules and missing definitions, each finding with line-exact citations that are verified against the source.
 
+**Watch the 30-second demo:** [English](demo/crossdoc-en.mp4) · [Español](demo/crossdoc.mp4)
+
 This is an entry for the **Contextmaxxing Competition** (Document Intelligence category).
 
 ## Why this needs long context
@@ -48,7 +50,7 @@ The CLI writes `out/report.md` and `out/report.json`.
 
 ## Input formats
 
-Text-based documents: `.txt`, `.md`, `.csv`, `.json`, `.jsonl`, `.xml`, `.html`, `.log`, `.yaml`, `.rst`, `.tex` and **`.pdf`** (text layer extracted with `unpdf`).
+Text-based documents: `.txt`, `.md`, `.csv`, `.json`, `.jsonl`, `.xml`, `.html`, `.log`, `.yaml`, `.rst`, `.tex`, **`.pdf`** (text layer extracted with `unpdf`) and **`.docx`** (text extracted with `mammoth`; legacy binary `.doc` is not supported).
 
 ![The UI showing a real audit report](docs/screenshot-report.png)
 
@@ -125,8 +127,8 @@ Built with [Waku](https://waku.gg), React 19 and Tailwind CSS.
 ## Limits
 
 - The audit is only as good as the model's attention over very large inputs; citations are verified, the interpretation is not.
-- DOCX is not parsed yet (PDF text layers are).
-- The report is capped at 60 findings, most severe first.
+- Legacy binary `.doc` (Word 97-2003) is not parsed; modern `.docx` and PDF text layers are.
+- The report is capped at 12 findings, most severe first (a prompt cap, so the model stops analyzing instead of enumerating).
 
 ## License
 
