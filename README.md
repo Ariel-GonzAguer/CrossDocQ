@@ -58,14 +58,15 @@ Text-based documents: `.txt`, `.md`, `.csv`, `.json`, `.jsonl`, `.xml`, `.html`,
 
 ## A long-context run: 580k tokens over the HTTP RFCs
 
-The sample corpus is small on purpose. To check the mechanism at scale, [`scripts/fetch-rfcs.sh`](scripts/fetch-rfcs.sh) downloads 18 IETF HTTP RFCs (the current 911x set plus the obsolete 723x set it supersedes, cookies, OAuth, HTTP/2 and HTTP/3, ~2 MB) and the CLI audits the whole set in one request:
+The sample corpus is small on purpose. To check the mechanism at scale, [`scripts/fetch-rfcs.sh`](scripts/fetch-rfcs.sh) downloads 18 IETF HTTP RFCs (the current 911x set plus the obsolete 723x set it supersedes, cookies, OAuth, HTTP/2 and HTTP/3, ~2 MB) and the CLI audits the whole set in one request. The reference run uses the two-phase audit (triage, then one detail pass — the default in `auto`):
 
-- 18 documents, 2,319,173 chars, **~580k input tokens** (625,646 reported by the API)
-- **807 s**, 1 attempt, **5/5 citations verified**
-- **2 findings**, both real cross-RFC contradictions: CONNECT's request-target port (RFC 9112 vs RFC 9110, both current) and PUT with Content-Range (RFC 7231 vs RFC 9110)
+- 18 documents, 2,319,173 chars, **~580k input tokens** per phase (626,102 reported by the API in the detail pass)
+- **5 findings**, all real cross-RFC contradictions between current and obsolete RFCs: Last-Modified's 60-second vs 1-second strong-validator threshold, If-Range's validator discrimination, the obsoleted Warning 214, incompatible OWS/obs-fold definitions, and the superseded Via grammar
+- **11/11 citations verified** against the exact source lines, no output-cap truncation, no capped findings
+- **189.5 s**, 2 attempts (one per phase), 27,510 chars of reasoning
 - report: [`docs/example-report-rfcs.md`](docs/example-report-rfcs.md)
 
-Honest caveat: the answer reached the model's 32k output budget and the JSON repair recovered the complete findings and summary; the summary names further clashes that did not make it into structured findings, so treat the count as a floor, not a ceiling. Passing `SUBQ_MAX_TOKENS=64000` was accepted by the API, but the completion still stopped at 32,000 tokens.
+An earlier single-pass run over the same corpus found 2 findings in 807 s and hit the 32k output cap (the JSON repair recovered its findings, but the summary named further clashes that never became structured findings). Two-phase was both faster and more complete: the triage shrinks the output problem before the detail pass spends the budget where it matters.
 
 ## When the model returns nothing
 
@@ -86,7 +87,7 @@ Measured problems (2026-12-16/17, `subq-savant-1.4`):
 - **`max_tokens: 64000` is accepted but the completion still stops at 32000** output tokens.
 - **`reasoning_effort: none` is rejected** ("Thinking cannot be disabled for this model"); `low` was not enough on that corpus; **`minimal` produced a normal report**: 4 findings, 10/10 citations verified, 183 s.
 - **The context length is not the trigger**: the same day, a 580k-token corpus (18 RFCs) answered in 807 s, while a 19k-token corpus returned nothing. The failure follows the task's reasoning difficulty, not its size.
-- On the 580k-token run the answer also hit the 32k output cap; the JSON repair recovered the complete findings and summary, so the count is a floor, not a ceiling.
+- The single-pass 580k-token run hit the 32k output cap; the JSON repair recovered its findings, but the count (2) was a floor. The two-phase rerun over the same corpus returned 5 findings with every citation verified and no truncation.
 
 What CrossDoc does about it: defaults `reasoning_effort` to `minimal` for every request (override with `SUBQ_REASONING_EFFORT`), enforces the 12-finding and 8-candidate caps while parsing, and in `auto` mode falls back to a two-phase audit (triage then bounded detail), each phase with one terse retry. It also records how many characters went to reasoning (`meta.reasoningChars`). These reduce the chance of an empty answer; they cannot guarantee one, because the limit is the model's reasoning, not the context.
 

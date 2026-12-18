@@ -1,29 +1,23 @@
 {
   "report": {
-    "summary": "The corpus is a set of 18 IETF documents about HTTP and related protocols: cookies, Content-Disposition, OAuth bearer tokens, HTTP/1.1, caching, HTTP/2, HTTP/3, QPACK, priority, Client Hints, and HTTP Semantics. Much of the set is deliberately layered: older RFCs are kept alongside the RFCs that obsolete them, so many differences are intentional supersession rather than errors. The most serious conflict is between the two current June 2022 documents RFC 9110 and RFC 9112 over CONNECT's default port. Several other normative clashes (PUT with Content-Range, cache request directives, invalidation, duplicate directives, Last-Modified strength) require a reader to know which document supersedes which.",
+    "summary": "The corpus is a collection of HTTP-related RFCs spanning multiple generations, from RFC 6265/6266/6750 through RFC 7230-7235 to the 2022 replacements RFC 9110-9114, plus extensions such as RFC 8246, RFC 8942, RFC 9204, and RFC 9218. It is internally consistent within each generation, but because older and newer specifications are both present, several normative definitions conflict. The most consequential conflicts concern validator comparison, If-Range parsing, OWS grammar, Warning generation, and Via grammar.",
     "findings": [
       {
-        "severity": "high",
+        "severity": "medium",
         "type": "contradiction",
-        "title": "CONNECT request-target: default port vs no default port",
-        "detail": "RFC 9112 tells a client to use the scheme's default port when CONNECT's target URI elides the port, while RFC 9110 says there is no default port and the client MUST send a port even when the URI authority elides it. Both are current (June 2022), so a client and server can disagree about the request-target (for example CONNECT example.com:443 vs CONNECT example.com), breaking tunnel routing and authority checks.",
+        "title": "Last-Modified strong-validator threshold: 60 seconds vs. 1 second",
+        "detail": "RFC 7232 treats a Last-Modified value as strong only when it is at least 60 seconds before the Date value, whereas RFC 9110 accepts a Date value at least one second after Last-Modified (plus reason to trust the clocks). A cache validating the same response can therefore reach different conclusions about whether the validator is strong.",
         "citations": [
           {
-            "doc": "rfc9112.txt",
-            "line": 531,
-            "quote": "the scheme's default port if the target URI elides the port.",
+            "doc": "rfc7232.txt",
+            "line": 431,
+            "quote": "The presented Last-Modified time is at least 60 seconds before the",
             "verified": true
           },
           {
             "doc": "rfc9110.txt",
-            "line": 4271,
-            "quote": "There is no default port; a",
-            "verified": true
-          },
-          {
-            "doc": "rfc9110.txt",
-            "line": 4272,
-            "quote": "client MUST send the port number even if the CONNECT request is based",
+            "line": 3548,
+            "quote": "That cache entry includes a Date value which is at least one second",
             "verified": true
           }
         ]
@@ -31,19 +25,85 @@
       {
         "severity": "medium",
         "type": "contradiction",
-        "title": "PUT with Content-Range: mandatory 400 vs supported partial PUT",
-        "detail": "RFC 7231 requires an origin server that allows PUT to answer a PUT containing Content-Range with 400 (Bad Request). RFC 9110 instead describes Content-Range as a request modifier for partial PUT and defines its handling in Section 14.5. A server cannot satisfy both: a client's partial PUT must be rejected under RFC 7231 but may be accepted under RFC 9110.",
+        "title": "If-Range validator discrimination: first two vs. first three characters",
+        "detail": "RFC 7233 tells recipients to examine the first two characters for a DQUOTE when distinguishing an entity-tag from an HTTP-date, while RFC 9110 examines the first three. The difference matters for weak tags beginning with W/, which the two-character test can misclassify.",
         "citations": [
           {
-            "doc": "rfc7231.txt",
-            "line": 1582,
-            "quote": "a 400 (Bad Request) response to a PUT request that contains a",
+            "doc": "rfc7233.txt",
+            "line": 513,
+            "quote": "distinguished from a valid HTTP-date by examining the first two",
             "verified": true
           },
           {
             "doc": "rfc9110.txt",
-            "line": 4188,
-            "quote": "Some origin servers support use of the Content-Range header field",
+            "line": 6134,
+            "quote": "examining the first three characters for a DQUOTE.",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "medium",
+        "type": "contradiction",
+        "title": "Warning 214 required by RFC 7230 but obsoleted by RFC 9111",
+        "detail": "RFC 7230 requires a transforming proxy to add a Warning header with warn-code 214, but RFC 9111 obsoletes the Warning field entirely. Implementers are left with a mandatory generation rule for a field that no longer has defined semantics in the current caching specification.",
+        "citations": [
+          {
+            "doc": "rfc7230.txt",
+            "line": 2765,
+            "quote": "payload MUST add a Warning header field with the warn-code of 214",
+            "verified": true
+          },
+          {
+            "doc": "rfc9111.txt",
+            "line": 1531,
+            "quote": "reflected in the status code.  This specification obsoletes it, as it",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "medium",
+        "type": "contradiction",
+        "title": "Incompatible OWS definitions: obs-fold allowed vs. SP/HTAB only",
+        "detail": "RFC 6265 defines OWS as allowing obsolete line folding (obs-fold = CRLF), while RFC 7230 defines OWS as only SP or HTAB and deprecates obs-fold. A shared parser cannot satisfy both grammars for the same rule name.",
+        "citations": [
+          {
+            "doc": "rfc6265.txt",
+            "line": 258,
+            "quote": "OWS            = *( [ obs-fold ] WSP )",
+            "verified": true
+          },
+          {
+            "doc": "rfc6265.txt",
+            "line": 260,
+            "quote": "obs-fold       = CRLF",
+            "verified": true
+          },
+          {
+            "doc": "rfc7230.txt",
+            "line": 1351,
+            "quote": "OWS            = *( SP / HTAB )",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "severity": "low",
+        "type": "stale",
+        "title": "Via received-by grammar superseded between RFC 7230 and RFC 9110",
+        "detail": "RFC 7230 defines Via's received-by as either uri-host with an optional port or a pseudonym, while RFC 9110 redefines it as a pseudonym with an optional port. The newer document explicitly removes uri-host, so the older normative grammar is stale for implementations following current HTTP semantics.",
+        "citations": [
+          {
+            "doc": "rfc7230.txt",
+            "line": 2624,
+            "quote": "received-by       = ( uri-host [ \":\" port ] ) / pseudonym",
+            "verified": true
+          },
+          {
+            "doc": "rfc9110.txt",
+            "line": 2678,
+            "quote": "received-by       = pseudonym [ \":\" port ]",
             "verified": true
           }
         ]
@@ -147,16 +207,18 @@
     "chars": 2319173,
     "approxInputTokens": 579794,
     "usage": {
-      "promptTokens": 625646,
-      "completionTokens": 32000
+      "promptTokens": 626102,
+      "completionTokens": 6414
     },
-    "elapsedMs": 807025,
-    "attempts": 1,
+    "elapsedMs": 189515,
+    "attempts": 2,
     "citationCheck": {
-      "total": 5,
-      "verified": 5,
+      "total": 11,
+      "verified": 11,
       "unverified": 0
     },
-    "truncated": true
+    "mode": "two-phase",
+    "triageCandidates": 6,
+    "reasoningChars": 27510
   }
 }

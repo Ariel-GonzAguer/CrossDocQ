@@ -2,31 +2,63 @@
 
 Model: `subq-savant-1.4`
 Documents: 18 (47,748 lines)
-Findings: 2
+Findings: 5
+Tokens: 626,102 in / 6,414 out
+Reasoning (final attempt): 27,510 chars
+Elapsed: 189.5s
+Attempts: 2
+Citations verified: 11/11
 
 ## Summary
 
-The corpus is a set of 18 IETF documents about HTTP and related protocols: cookies, Content-Disposition, OAuth bearer tokens, HTTP/1.1, caching, HTTP/2, HTTP/3, QPACK, priority, Client Hints, and HTTP Semantics. Much of the set is deliberately layered: older RFCs are kept alongside the RFCs that obsolete them, so many differences are intentional supersession rather than errors. The most serious conflict is between the two current June 2022 documents RFC 9110 and RFC 9112 over CONNECT's default port. Several other normative clashes (PUT with Content-Range, cache request directives, invalidation, duplicate directives, Last-Modified strength) require a reader to know which document supersedes which.
+The corpus is a collection of HTTP-related RFCs spanning multiple generations, from RFC 6265/6266/6750 through RFC 7230-7235 to the 2022 replacements RFC 9110-9114, plus extensions such as RFC 8246, RFC 8942, RFC 9204, and RFC 9218. It is internally consistent within each generation, but because older and newer specifications are both present, several normative definitions conflict. The most consequential conflicts concern validator comparison, If-Range parsing, OWS grammar, Warning generation, and Via grammar.
 
-## HIGH (1)
+## MEDIUM (4)
 
-### CONNECT request-target: default port vs no default port
-
-Type: `contradiction`
-
-RFC 9112 tells a client to use the scheme's default port when CONNECT's target URI elides the port, while RFC 9110 says there is no default port and the client MUST send a port even when the URI authority elides it. Both are current (June 2022), so a client and server can disagree about the request-target (for example CONNECT example.com:443 vs CONNECT example.com), breaking tunnel routing and authority checks.
-
-- ✓ `rfc9112.txt:531` — "the scheme's default port if the target URI elides the port."
-- ✓ `rfc9110.txt:4271` — "There is no default port; a"
-- ✓ `rfc9110.txt:4272` — "client MUST send the port number even if the CONNECT request is based"
-
-## MEDIUM (1)
-
-### PUT with Content-Range: mandatory 400 vs supported partial PUT
+### Last-Modified strong-validator threshold: 60 seconds vs. 1 second
 
 Type: `contradiction`
 
-RFC 7231 requires an origin server that allows PUT to answer a PUT containing Content-Range with 400 (Bad Request). RFC 9110 instead describes Content-Range as a request modifier for partial PUT and defines its handling in Section 14.5. A server cannot satisfy both: a client's partial PUT must be rejected under RFC 7231 but may be accepted under RFC 9110.
+RFC 7232 treats a Last-Modified value as strong only when it is at least 60 seconds before the Date value, whereas RFC 9110 accepts a Date value at least one second after Last-Modified (plus reason to trust the clocks). A cache validating the same response can therefore reach different conclusions about whether the validator is strong.
 
-- ✓ `rfc7231.txt:1582` — "a 400 (Bad Request) response to a PUT request that contains a"
-- ✓ `rfc9110.txt:4188` — "Some origin servers support use of the Content-Range header field"
+- ✓ `rfc7232.txt:431` — "The presented Last-Modified time is at least 60 seconds before the"
+- ✓ `rfc9110.txt:3548` — "That cache entry includes a Date value which is at least one second"
+
+### If-Range validator discrimination: first two vs. first three characters
+
+Type: `contradiction`
+
+RFC 7233 tells recipients to examine the first two characters for a DQUOTE when distinguishing an entity-tag from an HTTP-date, while RFC 9110 examines the first three. The difference matters for weak tags beginning with W/, which the two-character test can misclassify.
+
+- ✓ `rfc7233.txt:513` — "distinguished from a valid HTTP-date by examining the first two"
+- ✓ `rfc9110.txt:6134` — "examining the first three characters for a DQUOTE."
+
+### Warning 214 required by RFC 7230 but obsoleted by RFC 9111
+
+Type: `contradiction`
+
+RFC 7230 requires a transforming proxy to add a Warning header with warn-code 214, but RFC 9111 obsoletes the Warning field entirely. Implementers are left with a mandatory generation rule for a field that no longer has defined semantics in the current caching specification.
+
+- ✓ `rfc7230.txt:2765` — "payload MUST add a Warning header field with the warn-code of 214"
+- ✓ `rfc9111.txt:1531` — "reflected in the status code.  This specification obsoletes it, as it"
+
+### Incompatible OWS definitions: obs-fold allowed vs. SP/HTAB only
+
+Type: `contradiction`
+
+RFC 6265 defines OWS as allowing obsolete line folding (obs-fold = CRLF), while RFC 7230 defines OWS as only SP or HTAB and deprecates obs-fold. A shared parser cannot satisfy both grammars for the same rule name.
+
+- ✓ `rfc6265.txt:258` — "OWS            = *( [ obs-fold ] WSP )"
+- ✓ `rfc6265.txt:260` — "obs-fold       = CRLF"
+- ✓ `rfc7230.txt:1351` — "OWS            = *( SP / HTAB )"
+
+## LOW (1)
+
+### Via received-by grammar superseded between RFC 7230 and RFC 9110
+
+Type: `stale`
+
+RFC 7230 defines Via's received-by as either uri-host with an optional port or a pseudonym, while RFC 9110 redefines it as a pseudonym with an optional port. The newer document explicitly removes uri-host, so the older normative grammar is stale for implementations following current HTTP semantics.
+
+- ✓ `rfc7230.txt:2624` — "received-by       = ( uri-host [ ":" port ] ) / pseudonym"
+- ✓ `rfc9110.txt:2678` — "received-by       = pseudonym [ ":" port ]"
