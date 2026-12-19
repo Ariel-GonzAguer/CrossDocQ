@@ -10,7 +10,7 @@ This is an entry for the **Contextmaxxing Competition** (Document Intelligence c
 
 ## Why this needs long context
 
-CrossDocQ is not a document chatbot. Its not a RAG. It is a consistency pass over the **whole corpus at once**:
+CrossDocQ is not a document chatbot. It's not a RAG. It is a consistency pass over the **whole corpus at once**:
 
 - A contradiction often lives between page 12 of one document and page 431 of another. Retrieval would never fetch that pair, because neither chunk looks relevant on its own.
 - A cross-reference is only broken if you can see the target section, wherever it is.
@@ -31,9 +31,18 @@ The corpus guard allows up to ~9M characters (~2.25M tokens), comfortably inside
 
 Requirements: Node.js 22.18+ or 24+, and a SubQ API key.
 
+Set the key first, from https://console.subq.ai:
+
+```bash
+export SUBQ_API_KEY=sk-...      # macOS / Linux (Bash)
+```
+
+```powershell
+$env:SUBQ_API_KEY = "sk-..."    # Windows PowerShell
+```
+
 ```bash
 pnpm install
-export SUBQ_API_KEY=sk-...   # from https://console.subq.ai
 
 # web UI
 pnpm dev                 # http://localhost:3000
@@ -110,11 +119,14 @@ The UI has a **VIEW EXAMPLE** button (or open `/?example=1`) that loads the real
 ```
 src/
   lib/
-    subq.ts     SubQ API client (key read from env only)
-    corpus.ts   corpus assembly, line numbering, size guard
-    prompt.ts   auditor prompt, JSON parsing, severity cap, citation verification
-    audit.ts    single-pass and two-phase orchestration, retry planning
-    recall.ts   planted-defect ground truth and recall scoring
+    subq.ts          SubQ API client (key read from env only)
+    corpus.ts        corpus assembly, line numbering, size guard
+    prompt.ts        auditor prompt, JSON parsing, severity cap, citation verification
+    audit.ts         single-pass and two-phase orchestration, retry planning
+    recall.ts        planted-defect ground truth and recall scoring
+    format.ts        number and text formatting helpers
+    json-repair.ts   recovery of truncated or malformed model JSON
+    report-types.ts  report and finding types
   components/
     audit-board.tsx  upload, sample, example and report UI
   pages/
@@ -140,6 +152,6 @@ Built with [Waku](https://waku.gg), React 19 and Tailwind CSS.
 
 ## License
 
-Apache License 2.0 (see [LICENSE](LICENSE)). Copyright 2026 [Ariel-GonzAguer]("https://github.com/Ariel-GonzAguer").
+Apache License 2.0 (see [LICENSE](LICENSE)). Copyright 2026 [Ariel-GonzAguer](https://github.com/Ariel-GonzAguer).
 Chosen for a developer tool: permissive for use and embedding, with an
 explicit patent grant and trademark protection.
