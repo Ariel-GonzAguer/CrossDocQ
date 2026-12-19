@@ -49,6 +49,9 @@ pnpm dev                 # http://localhost:3000
 
 # or the CLI
 pnpm scan -- samples/policies
+
+# basic example
+$ pnpm scan -- "C:\Users\arieg\OneDrive\Escritorio\gatanas\projectzzz\2066\cats\firestore-proyect-size"
 ```
 
 The CLI writes `out/report.md` and `out/report.json`.
