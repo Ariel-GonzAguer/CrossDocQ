@@ -34,7 +34,7 @@ pnpm scan -- a.md b.pdf --out out/run1 --two-phase
 ```
 
 - Paths: files, or folders walked recursively (`node_modules` and dot entries are skipped).
-- Inputs: `.txt .md .markdown .mdx .csv .tsv .json .jsonl .xml .html .htm .log .yaml .yml .rst .tex .srt`, plus `.pdf` (text layer) and `.docx`. Legacy binary `.doc` is not supported.
+- Inputs: `.txt .md .markdown .mdx .csv .tsv .json .jsonl .xml .html .htm .log .yaml .yml .rst .tex .srt`. The web uploader also extracts `.pdf` and `.docx`; the CLI reads text files only. Legacy binary `.doc` is not supported anywhere.
 - `--focus` adds an instruction to the audit (a topic, a clause family, a question).
 - `--out` sets the output folder, default `out`.
 - `--two-phase` forces triage plus a bounded detail pass. Without it the audit runs in `auto`: a single pass, falling back to two-phase if it fails.

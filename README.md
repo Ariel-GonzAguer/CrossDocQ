@@ -119,14 +119,16 @@ The UI has a **VIEW EXAMPLE** button (or open `/?example=1`) that loads the real
 ```
 src/
   lib/
-    subq.ts          SubQ API client (key read from env only)
-    corpus.ts        corpus assembly, line numbering, size guard
-    prompt.ts        auditor prompt, JSON parsing, severity cap, citation verification
-    audit.ts         single-pass and two-phase orchestration, retry planning
-    recall.ts        planted-defect ground truth and recall scoring
-    format.ts        number and text formatting helpers
-    json-repair.ts   recovery of truncated or malformed model JSON
-    report-types.ts  report and finding types
+    subq.ts           SubQ API client (key read from env only)
+    corpus.ts         corpus assembly, line numbering, size guard
+    prompt.ts         auditor prompt, JSON parsing, severity cap, citation verification
+    audit.ts          single-pass and two-phase orchestration, retry planning
+    recall.ts         planted-defect ground truth and recall scoring
+    format.ts         number and text formatting helpers
+    json-repair.ts    recovery of truncated or malformed model JSON
+    report-types.ts   report and finding types
+    supported-text.ts accepted document extensions (shared by browser and server)
+    drop-files.ts     folder drops: walks directories into a flat file list
   components/
     audit-board.tsx  upload, sample, example and report UI
   pages/

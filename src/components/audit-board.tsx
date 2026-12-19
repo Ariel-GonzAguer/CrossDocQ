@@ -200,7 +200,7 @@ export function AuditBoard({ hasKey, model }: { hasKey: boolean; model: string }
           tabIndex={0}
           aria-label="Add documents: drop files or a folder, or press Enter to browse"
           className={[
-            "group flex cursor-pointer flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-rule px-1 py-6 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal sm:py-8",
+            "group flex cursor-pointer flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-rule px-1 py-6 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal sm:py-8",
             dragging ? "bg-signal/10" : "hover:bg-panel",
           ].join(" ")}
         >
@@ -376,7 +376,7 @@ export function AuditBoard({ hasKey, model }: { hasKey: boolean; model: string }
       {error && (
         <div className="mt-6 border border-alert/40 bg-alert/10 px-4 py-3">
           <p className="font-mono text-[10px] tracking-[0.18em] text-alert">REQUEST FAILED</p>
-          <p className="mt-1 text-sm leading-relaxed break-words text-alert/90">{error}</p>
+          <p className="mt-1 text-sm leading-relaxed wrap-break-word text-alert/90">{error}</p>
         </div>
       )}
 
@@ -460,7 +460,7 @@ export function AuditBoard({ hasKey, model }: { hasKey: boolean; model: string }
                         <span className="font-mono text-[11px] text-faint tnum">
                           {pad(index + 1, 2)}
                         </span>
-                        <span className={`font-mono text-[10px] tracking-[0.1em] ${severity.text}`}>
+                        <span className={`font-mono text-[10px] tracking-widest ${severity.text}`}>
                           {severity.label}
                         </span>
                         <span className="min-w-0">

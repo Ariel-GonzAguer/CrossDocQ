@@ -8,7 +8,7 @@
  *
  * Requires Node >= 22.18 (native TypeScript type stripping) or Node 24.
  */
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { runAudit } from "../src/lib/audit.ts";
 import { assembleCorpus, docFromText, isSupportedText } from "../src/lib/corpus.ts";
@@ -24,7 +24,10 @@ function parseArgs(argv: string[]): Options {
   let twoPhase = false;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i] ?? "";
-    if (arg === "--focus") {
+    if (arg === "--") {
+      // pnpm/npm forward the separator before the script arguments; it is not a path.
+      continue;
+    } else if (arg === "--focus") {
       focus = argv[i + 1] ?? "";
       i += 1;
     } else if (arg === "--two-phase") {
@@ -49,7 +52,11 @@ function parseArgs(argv: string[]): Options {
 async function collectFiles(target: string): Promise<string[]> {
   const absolute = resolve(target);
   const entries = await readdir(absolute, { withFileTypes: true }).catch(() => null);
-  if (!entries) return [absolute];
+  if (!entries) {
+    const exists = await stat(absolute).catch(() => null);
+    if (!exists) throw new Error(`No such file or folder: ${absolute}`);
+    return [absolute];
+  }
   const files: string[] = [];
   for (const entry of entries) {
     const full = join(absolute, entry.name);
