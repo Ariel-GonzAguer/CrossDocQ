@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { filesFromDataTransfer } from "../lib/drop-files";
 import { docCode, formatBytes, pad, severityRank } from "../lib/format";
 import type { AuditResponse, Finding, SampleFile } from "../lib/report-types";
 
@@ -121,7 +122,13 @@ export function AuditBoard({ hasKey, model }: { hasKey: boolean; model: string }
         setResult(data as AuditResponse);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error.");
+      setError(
+        err instanceof TypeError
+          ? "Could not reach the server. Check that the dev server is running and try again."
+          : err instanceof Error
+            ? err.message
+            : "Network error.",
+      );
     } finally {
       setLoading(false);
     }
@@ -174,7 +181,13 @@ export function AuditBoard({ hasKey, model }: { hasKey: boolean; model: string }
           onDrop={(event) => {
             event.preventDefault();
             setDragging(false);
-            if (event.dataTransfer.files.length > 0) addFiles(Array.from(event.dataTransfer.files));
+            void filesFromDataTransfer(event.dataTransfer).then((dropped) => {
+              if (dropped.length === 0) {
+                setError("No supported documents found in the drop.");
+                return;
+              }
+              addFiles(dropped);
+            });
           }}
           onClick={() => inputRef.current?.click()}
           onKeyDown={(event) => {
@@ -185,7 +198,7 @@ export function AuditBoard({ hasKey, model }: { hasKey: boolean; model: string }
           }}
           role="button"
           tabIndex={0}
-          aria-label="Add documents: drop files or press Enter to browse"
+          aria-label="Add documents: drop files or a folder, or press Enter to browse"
           className={[
             "group flex cursor-pointer flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-rule px-1 py-6 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal sm:py-8",
             dragging ? "bg-signal/10" : "hover:bg-panel",
@@ -193,7 +206,7 @@ export function AuditBoard({ hasKey, model }: { hasKey: boolean; model: string }
         >
           <div className="flex items-baseline gap-4">
             <span className="font-mono text-2xl font-medium tracking-[0.08em] text-ink sm:text-3xl">
-              DROP DOCUMENTS
+              DROP DOCUMENTS OR A FOLDER
             </span>
             <span className="font-mono text-xl text-signal">+</span>
           </div>

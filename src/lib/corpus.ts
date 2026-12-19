@@ -6,6 +6,7 @@
 import mammoth from "mammoth";
 import { extractText, getDocumentProxy } from "unpdf";
 import { formatCount } from "./format.ts";
+import { TEXT_EXTENSIONS } from "./supported-text.ts";
 
 export type CorpusDoc = {
   name: string;
@@ -28,26 +29,6 @@ export const MAX_CORPUS_CHARS = 9_000_000;
 
 /** Raw upload cap before parsing (PDFs are heavier than their text). */
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
-
-const TEXT_EXTENSIONS = [
-  ".txt",
-  ".md",
-  ".markdown",
-  ".mdx",
-  ".csv",
-  ".tsv",
-  ".json",
-  ".jsonl",
-  ".xml",
-  ".html",
-  ".htm",
-  ".log",
-  ".yaml",
-  ".yml",
-  ".rst",
-  ".tex",
-  ".srt",
-];
 
 export function isPdf(name: string, mime = ""): boolean {
   return name.toLowerCase().endsWith(".pdf") || mime === "application/pdf";
