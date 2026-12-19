@@ -75,6 +75,85 @@ body {
   animation: signal-pulse 1.4s ease-in-out infinite;
 }
 
+/* The audit cat: strolls along the bottom edge while a run is in flight. */
+@keyframes cat-cross {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(100vw - 112px));
+  }
+}
+
+@keyframes cat-flip {
+  0%,
+  49.9% {
+    transform: scaleX(1);
+  }
+  50%,
+  100% {
+    transform: scaleX(-1);
+  }
+}
+
+@keyframes cat-bob {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -3px;
+  }
+}
+
+.cat-lane {
+  position: fixed;
+  bottom: 8px;
+  left: 0;
+  z-index: 40;
+  pointer-events: none;
+  animation: cat-cross 18s linear infinite alternate;
+}
+
+@keyframes cat-step {
+  0%,
+  24.9% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.cat-walk {
+  position: relative;
+  height: 84px;
+  aspect-ratio: 461 / 363;
+  animation:
+    cat-flip 36s steps(1, end) infinite,
+    cat-bob 0.5s ease-in-out infinite alternate;
+}
+
+.cat-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: cat-step 1s linear infinite;
+}
+
+.cat-frame-b {
+  animation-delay: -0.5s;
+}
+
+.cat-frame-c {
+  animation-delay: -0.75s;
+}
+
+.cat-frame-d {
+  animation-delay: -0.25s;
+}
+
 /* Board rules: a hairline that reads as printed, not as a UI border. */
 .rule {
   border-color: var(--color-rule);
@@ -108,7 +187,10 @@ details[open] .chevron {
 @media (prefers-reduced-motion: reduce) {
   .row-in,
   .gate-flash,
-  .signal-dot {
+  .signal-dot,
+  .cat-lane,
+  .cat-walk,
+  .cat-frame {
     animation: none;
   }
   .chevron {

@@ -371,6 +371,17 @@ export function AuditBoard({ hasKey, model }: { hasKey: boolean; model: string }
             RUNNING · ONE REQUEST · WHOLE CORPUS · {elapsed}s
           </div>
         )}
+
+        {loading && (
+          <div aria-hidden className="cat-lane">
+            <div className="cat-walk">
+              <img src="/images/cat-walk-a.png" alt="" className="cat-frame" />
+              <img src="/images/cat-walk-b.png" alt="" className="cat-frame cat-frame-b" />
+              <img src="/images/cat-walk-c.png" alt="" className="cat-frame cat-frame-c" />
+              <img src="/images/cat-walk-d.png" alt="" className="cat-frame cat-frame-d" />
+            </div>
+          </div>
+        )}
       </form>
 
       {error && (

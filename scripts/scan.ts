@@ -17,6 +17,21 @@ import { subqConfig } from "../src/lib/subq.ts";
 
 type Options = { paths: string[]; focus: string; out: string; twoPhase: boolean };
 
+/** The waiting cat, printed before the long request. */
+const CAT = [
+  ",-.       _,---._ __  / \\",
+  " /  )    .-'       `./ /   \\",
+  "(  (   ,'            `/    /|",
+  " \\  `-\"             \\'\\   / |",
+  "  `.              ,  \\ \\ /  |",
+  "   /`.          ,'-`----Y   |",
+  "  (            ;        |   '",
+  "  |  ,-.    ,-'         |  /",
+  "  |  | (   |        hjw | /",
+  "  )  |  \\  `.___________|/",
+  "  `--'   `--'",
+].join("\n");
+
 function parseArgs(argv: string[]): Options {
   const paths: string[] = [];
   let focus = "";
@@ -96,6 +111,8 @@ async function main() {
     `Corpus: ${docs.length} documents, ${corpus.chars.toLocaleString()} chars, ~${corpus.approxTokens.toLocaleString()} tokens`,
   );
   console.log(`Model: ${config.model}`);
+  console.log(CAT);
+  console.log("auditing, this can take a few minutes...");
 
   const outcome = await runAudit(corpus, docs, {
     ...(options.focus ? { instruction: options.focus } : {}),

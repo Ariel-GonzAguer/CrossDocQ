@@ -4,7 +4,7 @@
 
 Drop a whole folder of documents and CrossDocQ returns the contradictions between them, broken cross-references, orphan obligations, stale rules and missing definitions, each finding with line-exact citations that are verified against the source.
 
-**Watch the 30-second demo:** [Demo](demo/crossdoc.mp4)
+**Watch the 30-second demo:** [Demo](demo/crossdocq.mp4)
 
 This is an entry for the **Contextmaxxing Competition** (Document Intelligence category).
 
@@ -151,6 +151,24 @@ Built with [Waku](https://waku.gg), React 19 and Tailwind CSS.
 - The audit is only as good as the model's attention over very large inputs; citations are verified, the interpretation is not.
 - Legacy binary `.doc` (Word 97-2003) is not parsed; modern `.docx` and PDF text layers are.
 - The report is capped at 12 findings, most severe first: findings are sorted by severity before the cap, so a low finding can never displace a high one. The saved example run contains 13 findings; a live run shows at most 12.
+
+## Credits
+
+The waiting cat printed by the CLI is ASCII art by [Hayley Jane Wakenshaw (Flump)](https://www.asciiart.eu/art/8c5113000921d06a), from the ASCII Art Archive:
+
+```text
+,-.       _,---._ __  / \
+ /  )    .-'       `./ /   \
+(  (   ,'            `/    /|
+ \  `-"             \'\   / |
+  `.              ,  \ \ /  |
+   /`.          ,'-`----Y   |
+  (            ;        |   '
+  |  ,-.    ,-'         |  /
+  |  | (   |        hjw | /
+  )  |  \  `.___________|/
+  `--'   `--'
+```
 
 ## License
 
